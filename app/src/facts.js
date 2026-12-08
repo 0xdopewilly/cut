@@ -41,6 +41,22 @@ export function tidy(summary, max = 64) {
   if (s.length > max) { s = s.slice(0, max); s = s.slice(0, Math.max(s.lastIndexOf(' '), max * .6)).replace(/[,;:\-–—]$/, '') + '…'; }
   return s;
 }
+const STOP = /^(the|a|an|for|to|of|and|or|with|on|in|into|onto|by|at|from|via|as|is|are|our|your|its|their|this|that|new|when|so|but)$/i;
+const BREAK = /^(for|with|on|onto|in|into|to|from|by|via|across|using|when|so|because|after|before|without|and)$/i;
+// a work item title shortened to be said out loud: cut at a natural break, never mid-phrase, never trailing off
+export function phrase(summary, max = 56) {
+  let s = tidy(summary, 1000);
+  const bare = s.replace(/\s*\([^)]*\)\s*$/, ''); if (bare.length >= 8) s = bare; // "(web)" is noise when spoken
+  if (s.length <= max) return s;
+  const m = s.match(/^(.{8,}?)\s*(?: [-–—] |: |; | \(|, )/); // "Checkout v2 — new payments API" → "Checkout v2"
+  if (m && m[1].length <= max) return m[1];
+  let out = [];
+  for (const w of s.split(' ')) { if ([...out, w].join(' ').length > max) break; out.push(w); }
+  // "Cloud infrastructure upgrade for the regional…" → "Cloud infrastructure upgrade"
+  for (let i = out.length - 1; i >= 3; i--) if (BREAK.test(out[i])) { out = out.slice(0, i); break; }
+  while (out.length > 1 && STOP.test(out[out.length - 1])) out.pop();
+  return out.join(' ').replace(/[,;:\-–—]$/, '');
+}
 const sentence = (s) => { s = s.replace(/…$/, ''); return /[.!?]$/.test(s) ? s : s + '.'; };
 // Title Case Summaries Read Badly Mid-Sentence: turn them into sentence case, keeping acronyms and brand-style words (iOS, API, PayPal)
 const keep = (w) => /^[A-Z0-9]{2,}s?$/.test(w) || /[a-z][A-Z]/.test(w) || /\d/.test(w);
@@ -73,7 +89,7 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   // distinct titles only: seeded and copied data often repeats a summary hundreds of times
   const seen = new Set(), ranked = [];
   for (const it of [...issues].sort((a, b) => weight(b, childCount) - weight(a, childCount))) {
-    const t = tidy(it.summary).toLowerCase(); if (!t || seen.has(t)) continue; seen.add(t); ranked.push(it);
+    const t = tidy(it.summary, 1000).toLowerCase().replace(/\s*\([^)]*\)\s*$/, ''); if (!t || seen.has(t)) continue; seen.add(t); ranked.push(it);
   }
   const featureFirst = ranked.filter((it) => !isSub(it));
   const pool = featureFirst.length ? featureFirst : ranked;
@@ -94,29 +110,40 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   const releaseIso = version.releaseDate || (version.released ? new Date().toISOString().slice(0, 10) : null);
   const startIso = version.startDate || issues.map((i) => i.created).filter(Boolean).sort()[0] || null;
   const span = spanWords(startIso, releaseIso || new Date().toISOString());
-  const bugs = counts.bugs ?? issues.filter(isBug).length;
-  const weeks = startIso && releaseIso ? Math.max(1, Math.round((new Date(releaseIso) - new Date(startIso)) / 6048e5)) : null;
+  const rough = !version.released;
+  // for a shipped version, bugs means bugs fixed; for one in production, bugs in scope
+  const bugs = counts.bugs ?? issues.filter((i) => isBug(i) && (rough || i.done)).length;
+  const done = counts.done ?? issues.filter((i) => i.done).length;
+  const days = startIso && releaseIso ? Math.max(1, Math.round((new Date(releaseIso) - new Date(startIso)) / 864e5)) : null;
+  const weeks = days ? Math.max(1, Math.round(days / 7)) : null;
 
-  // three numbers worth saying; only real ones
+  // up to three numbers worth saying: only real ones, never the same one twice
   const stats = [];
-  if (bugs > 0) stats.push([bugs, bugs === 1 ? 'bug fixed' : 'bugs fixed']);
+  const add = (n, one, many) => { const label = n === 1 ? one : many; if (stats.length < 3 && n > 0 && !stats.some((x) => x[1] === label)) stats.push([n, label]); };
   const stories = issues.filter((i) => /story|feature|improvement/i.test(i.type || '')).length;
-  if (stats.length < 3 && stories > 0 && counts.total == null) stats.push([stories, stories === 1 ? 'story' : 'stories']);
-  if (weeks && stats.length < 3) stats.push(weeks < 2 && span && /day/.test(span) ? [Math.max(1, Math.round((new Date(releaseIso) - new Date(startIso)) / 864e5)), 'days'] : [weeks, weeks === 1 ? 'week' : 'weeks']);
-  if (stats.length < 3) stats.push([people.length, people.length === 1 ? 'person' : 'people']);
-  if (stats.length < 3 && counts.done != null) stats.push([counts.done, 'done']);
-  while (stats.length < 3) stats.push([total, total === 1 ? 'work item' : 'work items']);
+  const epics = issues.filter(isEpic).length;
+  if (rough) {
+    add(total - done, 'to go', 'to go'); add(done, 'done', 'done'); add(bugs, 'bug to fix', 'bugs to fix');
+    add(epics, 'epic', 'epics'); add(people.length, 'person', 'people');
+  } else {
+    add(bugs, 'bug fixed', 'bugs fixed');
+    if (counts.total == null) add(stories, 'story', 'stories'); // only when every item was read, not a sample
+    if (days && days < 14) add(days, 'day', 'days'); else if (weeks) add(weeks, 'week', 'weeks');
+    add(people.length, 'person', 'people');
+    if (done < total) add(done, 'done', 'done');
+  }
+  if (!stats.length) stats.push([total, total === 1 ? 'work item' : 'work items']);
 
   const browse = (k) => (siteUrl ? `${siteUrl}/browse/${k}` : null);
   return {
     id: String(version.id), kind, projectId: String(project.id), projectKey: project.key, project: project.name,
     name: version.name, released: !!version.released, releaseIso, date: longDate(releaseIso) || 'this week', short: shortDate(releaseIso),
     count: total, span, bugs, weeks,
-    done: counts.done ?? issues.filter((i) => i.done).length,
-    items: items.map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? 'Fixed: ' + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
-    highlights: highlights.map((it) => ({ key: it.key, t: sentence(isBug(it) && !/^fix/i.test(it.summary) ? 'Fixed: ' + lowerFirst(sentenceCase(tidy(it.summary, 40))) : sentenceCase(tidy(it.summary, 40))) })),
-    big: big ? { key: big.key, title: sentenceCase(tidy(big.summary, 40)), card: tidy(big.summary, 30), status: big.status || (big.done ? 'Done' : ''), done: !!big.done, type: big.type } : null,
-    stats: stats.slice(0, 3),
+    done,
+    items: items.map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? (rough || !it.done ? 'Fix: ' : 'Fixed: ') + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
+    highlights: highlights.map((it) => ({ key: it.key, t: sentence(isBug(it) && !/^fix/i.test(it.summary) ? (rough ? 'Fixing: ' : 'Fixed: ') + lowerFirst(sentenceCase(phrase(it.summary, 48))) : sentenceCase(phrase(it.summary))) })),
+    big: big ? { key: big.key, title: sentenceCase(phrase(big.summary)), card: tidy(big.summary, 30), status: big.status || (big.done ? 'Done' : ''), done: !!big.done, type: big.type } : null,
+    stats,
     people: people.slice(0, 14).map((p) => p.first),
     crew: people.map((p) => ({ id: p.id, name: p.name, first: p.first, count: p.count, avatar: p.avatar || null })),
     ...paletteFor(`${project.key}:${version.id}`),

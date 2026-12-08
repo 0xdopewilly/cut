@@ -28,11 +28,12 @@ export function writeScripts(f) {
   const over = f.span ? `, over ${f.span}` : '';
   const items = (w) => `${say(f.count)} ${w}${f.count === 1 ? '' : 's'}`;
   const Items = (w) => cap(items(w));
-  const bugsLine = (a, b) => (f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? a : b}` : null);
   const who = n === 0 ? 'The team made this.' : n === 1 ? `${f.crew[0].first} made this. Thank you.` : `${say(n)[0].toUpperCase() + say(n).slice(1)} people made this. Thank you.`;
+  // the numbers scene shows f.stats; the line says the same numbers, so voice and picture agree
   function numbersLine() {
-    const parts = [bugsLine('bug fixed', 'bugs fixed'), f.weeks ? `${cap(say(f.weeks))} ${f.weeks === 1 ? 'week' : 'weeks'} of work` : null].filter(Boolean);
-    if (parts.length) return parts.join('. ') + '.';
+    const spoken = { 'weeks': 'weeks of work', 'week': 'week of work', 'days': 'days of work', 'day': 'day of work', 'people': 'people on it', 'person': 'person on it' };
+    const real = f.stats.filter(([, l]) => !/^(work items?|people|person)$/.test(l));
+    if (real.length) return cap(listOf(f.stats.map(([v, l]) => `${say(v)} ${spoken[l] || l}`))) + '.';
     if (rough) return f.done ? `${cap(say(f.done))} done, ${say(f.count - f.done)} to go.` : `Every one of them, planned and tracked.`;
     if (!f.done) return `Every one of them, tracked in Jira.`;
     return f.done < f.count ? `${cap(say(f.done))} of them done and dusted.` : `Every one of them, done.`;
@@ -53,7 +54,7 @@ export function writeScripts(f) {
     `${Items('improvement')}${f.span ? `, in ${f.span}` : ''}.`,
     h.length ? `${listOf(h.map((x, i) => (i ? lower(x) : sentenceCase(x))))}.` : `Lots of small things, done right.`,
     big ? `The biggest change: ${lower(big)}.` : `All of it, for you.`,
-    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'fix' : 'fixes'}, so things just work.` : `Polished, start to finish.`,
+    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'fix' : 'fixes'}${rough ? ' on the way' : ', so things just work'}.` : rough ? `Polished as it goes.` : `Polished, start to finish.`,
     n > 1 ? `Made by ${say(n)} people who care.` : n === 1 ? `Made with care by ${f.crew[0].first}.` : `Made with care.`,
     rough ? `${f.name}. Coming soon.` : `${f.name}. Available today.`,
   ];
@@ -62,7 +63,7 @@ export function writeScripts(f) {
     `${Items('item')} ${rough ? 'planned' : 'shipped'}${f.span ? ` in ${f.span}` : ''}.`,
     h.length ? `Highlights: ${listOf(h.map(lower))}.` : `Scope delivered as planned.`,
     big ? `Headline: ${lower(big)}.` : `No surprises.`,
-    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'defect' : 'defects'} closed.` : rough ? `On track.` : `Quality held.`,
+    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'defect' : 'defects'} ${rough ? 'in scope' : 'closed'}.` : rough ? `On track.` : `Quality held.`,
     n > 1 ? `A team of ${say(n)}.` : n === 1 ? `Delivered by ${f.crew[0].first}.` : `Delivered by the team.`,
     rough ? `${f.name}. In progress.` : `${f.name}. Shipped.`,
   ];

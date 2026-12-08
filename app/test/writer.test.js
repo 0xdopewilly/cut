@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { buildFacts, spanWords, tidy } from '../src/facts.js';
+import { buildFacts, spanWords, tidy, phrase } from '../src/facts.js';
 import { writeScripts, cleanLines } from '../src/writer.js';
 
 const person = (id, name, bot = false) => ({ id, name, bot });
@@ -57,4 +57,27 @@ test('helpers', () => {
   assert.equal(tidy('[WEB] Fix the   thing -'), 'Fix the thing');
   assert.throws(() => cleanLines(['a']));
   assert.equal(cleanLines(['**Hi**', 'b', 'c', 'd', 'e', 'f', 'g'])[0], 'Hi');
+});
+
+test('titles are shortened at natural breaks, never mid-phrase', () => {
+  assert.equal(phrase('Cloud infrastructure upgrade for the regional data platform and the reporting warehouse'), 'Cloud infrastructure upgrade');
+  assert.equal(phrase('Rebuild checkout on the new payments API (web)'), 'Rebuild checkout on the new payments API');
+  assert.equal(phrase('Checkout v2 — move every merchant onto the new payments API and retire the old one'), 'Checkout v2');
+  assert.equal(phrase('Short title'), 'Short title');
+  for (const t of ['Allow admins to export the audit log as CSV from the settings page and by email', 'Make the onboarding checklist remember where a new user left off and resume it']) {
+    const p = phrase(t); assert.ok(p.length <= 56 && !/\b(the|a|an|to|for|of|and|from|by)$/i.test(p), p);
+  }
+});
+
+test('numbers on screen are real and never repeated', () => {
+  const issues = Array.from({ length: 9 }, (_, i) => ({ key: `M-${i}`, summary: `Thing ${i}`, type: i === 3 ? 'Epic' : 'Task', done: false, assignee: person('m', 'Mitch Davis') }));
+  const f = buildFacts({ project: { id: '2', key: 'M', name: 'Mobile' }, version: { id: '20', name: 'V1', released: false }, issues });
+  const labels = f.stats.map((x) => x[1]);
+  assert.equal(new Set(labels).size, labels.length, labels.join());
+  assert.deepEqual(f.stats[0], [9, 'to go']);
+  f.stats.forEach(([n]) => assert.ok(n > 0));
+  assert.equal(writeScripts(f).team[4], 'Nine to go, one epic, and one person on it.');
+  const g = buildFacts({ project: { id: '2', key: 'M', name: 'Mobile' }, version: { id: '21', name: 'V2', released: true, releaseDate: '2026-12-04', startDate: '2026-11-21' },
+    issues: [{ key: 'M-1', summary: 'Crash on save', type: 'Bug', done: true, assignee: ada }, { key: 'M-2', summary: 'Search', type: 'Story', done: true, assignee: kemi }] });
+  assert.equal(writeScripts(g).team[4], 'One bug fixed, one story, and 13 days of work.');
 });
