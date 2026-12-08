@@ -53,8 +53,9 @@ modules:
            5 Numbers: say the numbers that are on screen (numbersOnScreen), in that order.
            6 Credits: thank the people who made it. Use first names only if there are four or fewer.
            7 Out now: the release name, then "Out now." (or "Coming soon." if not released).
-        4. Each line is spoken aloud by a narrator: plain English, at most 18 words, no markdown,
-           no emoji, no issue keys, no numbering. Numbers up to twelve read better as words.
+        4. Each line is spoken aloud by a narrator and shown as a caption: plain English, at most 18 words,
+           no markdown, no emoji, no issue keys, no numbering. Counts up to twelve read better as words,
+           but write version names exactly as given (2.3, not "two point three"): the voice reads them.
         5. Match the audience. team: warm and specific, name the work, credit people.
            customers: what changes for them, benefits not tickets, no internal jargon.
            board: outcomes and scale, short and plain, no hype.

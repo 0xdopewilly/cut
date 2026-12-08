@@ -311,29 +311,34 @@ export const CutFilm = (() => {
   }
   function poster(ctx, c, w, h, o = {}) {
     const up = !!o.upcoming, bg = c.pbg || '#0c0c0b', fg = c.pfg || '#f4efe6', A = c.accent;
+    const progress = Math.max(0, Math.min(1, o.progress ?? (c.count ? (c.done || 0) / c.count : 0)));
     ctx.save(); ctx.clearRect(0, 0, w, h); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    let g = ctx.createLinearGradient(0, h * .38, 0, h); g.addColorStop(0, rgba(A, 0)); g.addColorStop(.75, rgba(A, up ? .1 : .38)); g.addColorStop(1, rgba(A, up ? .16 : .62));
+    // a film in production glows from below as it fills up; a finished one is fully lit
+    const lit = up ? .1 + .3 * progress : .38;
+    let g = ctx.createLinearGradient(0, h * .38, 0, h); g.addColorStop(0, rgba(A, 0)); g.addColorStop(.75, rgba(A, lit)); g.addColorStop(1, rgba(A, up ? lit * 1.5 : .62));
     ctx.fillStyle = g; ctx.fillRect(0, h * .38, w, h * .62);
-    g = ctx.createRadialGradient(w * .92, h * .04, 0, w * .92, h * .04, w * 1.05); g.addColorStop(0, rgba('#ffffff', up ? .05 : .16)); g.addColorStop(1, rgba('#ffffff', 0));
+    g = ctx.createRadialGradient(w * .92, h * .04, 0, w * .92, h * .04, w * 1.05); g.addColorStop(0, rgba('#ffffff', up ? .1 : .16)); g.addColorStop(1, rgba('#ffffff', 0));
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.textBaseline = 'alphabetic';
     if (!up && c.count) { const cs = Math.min(w * .58, w * .58 * 4 / Math.max(4, String(c.count).length)); ctx.font = `700 ${cs}px ${FONT}`; ctx.letterSpacing = `${-cs * .06}px`; ctx.fillStyle = rgba(fg, .055); ctx.fillText(c.count.toLocaleString('en-US'), -w * .05, h * .5); ctx.letterSpacing = '0px'; }
     const sm = w * .032;
     ctx.font = `600 ${sm}px ${FONT}`; ctx.letterSpacing = `${sm * .28}px`; ctx.fillStyle = rgba(fg, .66);
     ctx.fillText(clip(ctx, c.project.toUpperCase(), w * .5), w * .075, h * .085);
-    ctx.textAlign = 'right'; ctx.fillStyle = up ? A : rgba(fg, .45); ctx.fillText(up ? 'IN PRODUCTION' : (c.kind === 'sprint' ? 'SPRINT FILM' : 'A CUT FILM'), w * .925, h * .085); ctx.textAlign = 'left';
+    ctx.textAlign = 'right'; ctx.fillStyle = up ? A : rgba(fg, .45); ctx.fillText(up ? (progress >= 1 ? 'READY TO SHIP' : 'IN PRODUCTION') : (c.kind === 'sprint' ? 'SPRINT FILM' : 'A CUT FILM'), w * .925, h * .085); ctx.textAlign = 'left';
     ctx.letterSpacing = '0px';
     const ts = fit(ctx, c.name, 600, w * .86, w * .25);
-    ctx.font = `600 ${ts}px ${FONT}`; ctx.letterSpacing = `${-ts * .035}px`; ctx.fillStyle = up ? rgba(fg, .4) : fg; ctx.fillText(c.name, w * .065, h * .69); ctx.letterSpacing = '0px';
-    ctx.fillStyle = up ? rgba(fg, .2) : A; ctx.fillRect(w * .075, h * .725, w * .26, Math.max(2, w * .011));
+    ctx.font = `600 ${ts}px ${FONT}`; ctx.letterSpacing = `${-ts * .035}px`;
+    // the title catches the light: bright at the top, a touch softer at its foot
+    g = ctx.createLinearGradient(0, h * .69 - ts * .75, 0, h * .69); g.addColorStop(0, rgba(fg, 1)); g.addColorStop(1, rgba(fg, up ? .72 : .86));
+    ctx.fillStyle = g; ctx.fillText(c.name, w * .065, h * .69); ctx.letterSpacing = '0px';
+    ctx.fillStyle = A; ctx.fillRect(w * .075, h * .725, w * .26, Math.max(2, w * .011));
     ctx.font = `500 ${w * .041}px ${FONT}`; ctx.fillStyle = rgba(fg, up ? .55 : .8);
     const crew = c.peopleCount != null ? c.peopleCount : c.crew ? c.crew.length : (c.people || []).length, cnt = (c.count || 0).toLocaleString('en-US');
     ctx.fillText(up ? (c.short ? `Due ${c.short}` : `${cnt} work items`) : `${cnt} work item${c.count === 1 ? '' : 's'}${crew ? ` · ${crew} ${crew === 1 ? 'person' : 'people'}` : ''}`, w * .075, h * .79);
-    const progress = o.progress ?? (c.count ? (c.done || 0) / c.count : 0);
     if (up) {
-      const pw = w * .85; ctx.fillStyle = rgba(fg, .12); ctx.beginPath(); ctx.roundRect(w * .075, h * .865, pw, w * .014, w * .007); ctx.fill();
-      ctx.fillStyle = A; ctx.beginPath(); ctx.roundRect(w * .075, h * .865, Math.max(w * .014, pw * progress), w * .014, w * .007); ctx.fill();
-      ctx.font = `600 ${w * .03}px ${FONT}`; ctx.fillStyle = rgba(fg, .55); ctx.fillText(`${Math.round(progress * 100)}% DONE`, w * .075, h * .93);
+      const pw = w * .85, bh = w * .016; ctx.fillStyle = rgba(fg, .14); ctx.beginPath(); ctx.roundRect(w * .075, h * .865, pw, bh, bh / 2); ctx.fill();
+      ctx.save(); ctx.shadowColor = rgba(A, .9); ctx.shadowBlur = w * .05; ctx.fillStyle = A; ctx.beginPath(); ctx.roundRect(w * .075, h * .865, Math.max(bh, pw * progress), bh, bh / 2); ctx.fill(); ctx.restore();
+      ctx.font = `600 ${w * .03}px ${FONT}`; ctx.letterSpacing = `${w * .004}px`; ctx.fillStyle = rgba(fg, .7); ctx.fillText(progress >= 1 ? 'EVERY ITEM DONE' : `${Math.round(progress * 100)}% DONE`, w * .075, h * .93); ctx.letterSpacing = '0px';
     } else {
       ctx.textAlign = 'center'; ctx.font = `600 ${w * .024}px ${FONT}`; ctx.letterSpacing = `${w * .006}px`;
       ctx.fillStyle = rgba(fg, .42); ctx.fillText(o.rovo ? 'WRITTEN BY ROVO  ·  NARRATED  ·  MADE WITH CUT' : 'NARRATED  ·  MADE WITH CUT', w / 2, h * .9);
@@ -341,6 +346,11 @@ export const CutFilm = (() => {
       ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
     }
     ctx.fillStyle = grainPattern(ctx); ctx.fillRect(0, 0, w, h);
+    // gloss: a soft diagonal sheen and a lit top edge, like a print under glass
+    g = ctx.createLinearGradient(0, 0, w, h * .62); g.addColorStop(0, rgba('#ffffff', .09)); g.addColorStop(.32, rgba('#ffffff', .03)); g.addColorStop(.33, rgba('#ffffff', 0)); g.addColorStop(1, rgba('#ffffff', 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    g = ctx.createLinearGradient(0, 0, 0, h * .012); g.addColorStop(0, rgba('#ffffff', .22)); g.addColorStop(1, rgba('#ffffff', 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h * .012);
     ctx.restore();
   }
 

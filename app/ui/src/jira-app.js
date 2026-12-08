@@ -106,7 +106,7 @@ export async function jiraApp(root, ctx) {
           <div class="days">${days == null ? '<b>No date</b>set yet' : days > 0 ? `<b>${days} ${days === 1 ? 'day' : 'days'}</b>to premiere` : days === 0 ? '<b>Today</b>is release day' : `<b>${-days} ${days === -1 ? 'day' : 'days'}</b>overdue`}</div></div>
         <div class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
         <div class="foot"><span class="num">${Math.round(p * 100)}% done</span>${total ? `<a class="link" href="#" data-room="${v.id}">Rough cut${icon('out')}</a>` : ''}</div></div>`;
-      el.querySelector('.pc').appendChild(posterCanvas({ ...c, short: shortDate(v.releaseDate) }, 224, 336, { upcoming: true, progress: p }));
+      el.querySelector('.pc').appendChild(posterCanvas({ ...c, short: shortDate(v.releaseDate) }, 336, 504, { upcoming: true, progress: p }));
       soon.appendChild(el);
     });
     // back catalogue
