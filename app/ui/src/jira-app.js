@@ -73,7 +73,7 @@ export async function jiraApp(root, ctx) {
   }
 
   function renderShowtimes() {
-    const st = $('#st'), s = data.settings, latest = data.released[0], recent = latest && latest.film && latest.film.made === 'auto' && latest.film.premiere && Date.now() - new Date(latest.film.premiere.at).getTime() < 864e5;
+    const st = $('#st'), s = data.settings, latest = data.released[0] || data.upcoming.find((v) => v.id === data.heroId) || null, shipped = !!(latest && latest.released), recent = latest && latest.film && latest.film.made === 'auto' && latest.film.premiere && Date.now() - new Date(latest.film.premiere.at).getTime() < 864e5;
     st.innerHTML = `
       <header class="phead rise" style="--i:0">
         <div><div class="crumbs">${esc(data.project.name)}<span>/</span>Apps</div><h1 class="pt">Showtimes</h1></div>
@@ -88,7 +88,7 @@ export async function jiraApp(root, ctx) {
         <div class="x"><button class="btn glass sm" data-open="${esc(latest.film.premiere.url)}">Open premiere${icon('out')}</button><button class="close" data-act="dismiss" aria-label="Dismiss">${icon('x')}</button></div></div>` : ''}
       <div id="heroSlot"></div>
       ${data.upcoming.length ? `<div class="secH rise" style="--i:3"><h3>Coming soon</h3><span>Each one becomes a film the moment you press Release.</span></div><div class="soon rise" style="--i:4" id="soon"></div>` : ''}
-      ${data.released.length > 1 || (!latest && data.released.length) ? `<div class="secH rise" style="--i:5"><h3>Back catalogue</h3><span>${data.released.length} ${data.released.length === 1 ? 'film' : 'films'}</span></div><div class="shelf rise" style="--i:6" id="shelf"></div>` : ''}
+      ${data.released.length > (shipped ? 1 : 0) ? `<div class="secH rise" style="--i:5"><h3>Back catalogue</h3><span>${data.released.length} ${data.released.length === 1 ? 'film' : 'films'}</span></div><div class="shelf rise" style="--i:6" id="shelf"></div>` : ''}
       <div class="trust rise" style="--i:7">${icon('shield')}Films are drawn in your browser from your Jira data, and premiere in your own Confluence.</div>`;
     // hero
     if (latest) hero(latest); else $('#heroSlot').innerHTML = emptyHero();
@@ -112,7 +112,7 @@ export async function jiraApp(root, ctx) {
     // back catalogue
     const shelf = $('#shelf');
     if (shelf) {
-      data.released.slice(latest ? 1 : 0, 11).forEach((v) => {
+      data.released.slice(shipped ? 1 : 0, 11).forEach((v) => {
         const c = cutOf(v), d = document.createElement('div');
         d.innerHTML = `<div class="poster" data-room="${v.id}" role="button" tabindex="0" aria-label="Watch ${esc(v.name)}"></div><div class="cap"><b>${esc(data.project.name)} ${esc(v.name)}</b><span>${v.film ? 'Release film' : 'Ready to film'}${v.releaseDate ? ' · ' + esc(shortDate(v.releaseDate)) : ''}</span></div>`;
         d.querySelector('.poster').appendChild(posterCanvas(c, 400, 600, { rovo: v.film && v.film.written && v.film.written[v.film.audience] === 'rovo' }));
@@ -129,8 +129,8 @@ export async function jiraApp(root, ctx) {
     slot.innerHTML = `<div class="heroWrap rise" style="--i:2"><div class="amb"><canvas id="heroAmb" width="40" height="22"></canvas></div>
       <article class="hero"><div class="filmBox"><canvas class="film" id="heroFilm" width="1280" height="720"></canvas><div class="gloss"></div>
         <button class="bigplay" data-room="${v.id}" data-autoplay aria-label="Watch ${esc(v.name)}">${icon('play')}</button><span class="tc num" id="heroTc"></span></div>
-        <div class="heroCopy" id="heroCopy"><div class="eyebrow"><span class="live"></span>Latest release</div><h2>${esc(data.project.name)} ${esc(v.name)}</h2>
-          <div class="meta"><span>${icon('cal')}Released ${esc(shortDate(v.releaseDate) || 'recently')}</span></div><div class="quote shim">Making its film…<cite>&nbsp;</cite></div></div></article></div>`;
+        <div class="heroCopy" id="heroCopy"><div class="eyebrow"><span class="live"></span>${v.released ? 'Latest release' : 'Rough cut · in production'}</div><h2>${esc(data.project.name)} ${esc(v.name)}</h2>
+          <div class="meta"><span>${icon('cal')}${v.released ? `Released ${esc(shortDate(v.releaseDate) || 'recently')}` : v.releaseDate ? `Due ${esc(shortDate(v.releaseDate))}` : 'No date yet'}</span></div><div class="quote shim">Making its film…<cite>&nbsp;</cite></div></div></article></div>`;
     let rec = films[v.id];
     if (!rec) {
       try { rec = films[v.id] = await call('film', { versionId: v.id }); }
@@ -145,13 +145,13 @@ export async function jiraApp(root, ctx) {
     if (!$('#heroCopy')) return;
     const f = rec.facts, lines = rec.scripts[rec.audience], film = make(f, rec.look, fitScenes(lines, rec.narrator));
     $('#heroTc').textContent = fmt(film.len);
-    $('#heroCopy').innerHTML = `<div class="eyebrow"><span class="live"></span>${rec.premiere ? 'Latest premiere' : 'Latest release'}</div>
+    $('#heroCopy').innerHTML = `<div class="eyebrow"><span class="live"></span>${rec.premiere && f.released ? 'Latest premiere' : f.released ? 'Latest release' : 'Rough cut · in production'}</div>
       <h2>${esc(f.project)} ${esc(f.name)}</h2>
-      <div class="meta"><span>${icon('cal')}Released ${esc(f.short || f.date)}</span><span>${icon('clock')}${fmt(film.len)}</span><span>${icon('ship')}${f.count.toLocaleString('en-US')} work item${f.count === 1 ? '' : 's'}</span>${f.crew.length ? `<span>${icon('people')}${f.crew.length} ${f.crew.length === 1 ? 'person' : 'people'}</span>` : ''}</div>
+      <div class="meta"><span>${icon('cal')}${f.released ? `Released ${esc(f.short || f.date)}` : f.releaseIso ? `Due ${esc(f.short)}` : 'No date yet'}</span><span>${icon('clock')}${fmt(film.len)}</span><span>${icon('ship')}${f.released ? `${f.count.toLocaleString('en-US')} work item${f.count === 1 ? '' : 's'}` : `${(f.done || 0).toLocaleString('en-US')} of ${f.count.toLocaleString('en-US')} done`}</span>${f.crew.length && !f.sampled ? `<span>${icon('people')}${f.crew.length} ${f.crew.length === 1 ? 'person' : 'people'}</span>` : ''}</div>
       <div class="quote">“${esc(lines[3])}”<cite>${BY[rec.written[rec.audience]] || BY.cut} for ${AUD_LABEL[rec.audience]}, read aloud in the film</cite></div>
-      <div class="heroBtns"><button class="btn primary" data-room="${v.id}" data-autoplay>${icon('play')}Watch with sound</button>
+      <div class="heroBtns"><button class="btn primary" data-room="${v.id}" data-autoplay>${icon('play')}${f.released ? 'Watch with sound' : 'Watch the rough cut'}</button>
         ${rec.premiere ? `<button class="btn onDark" data-open="${esc(rec.premiere.url)}">Premiere page${icon('out')}</button>` : `<button class="btn onDark" data-room="${v.id}">Open the film${icon('out')}</button>`}</div>
-      ${f.crew.length ? `<div class="seen"><div class="faces">${f.crew.slice(0, 5).map((p, k) => faceHTML(p.first, k, AV)).join('')}</div><span>Made by <b>${esc(f.crew.slice(0, 2).map((p) => p.first).join(' and '))}</b>${f.crew.length > 2 ? ` and ${f.crew.length - 2} more` : ''}</span></div>` : ''}`;
+      ${f.crew.length ? `<div class="seen"><div class="faces">${f.crew.slice(0, 5).map((p, k) => faceHTML(p.first, k, AV)).join('')}</div><span>Made by <b>${esc(f.crew.slice(0, 2).map((p) => p.first).join(' and '))}</b>${f.sampled ? ' and the whole team' : f.crew.length > 2 ? ` and ${f.crew.length - 2} more` : ''}</span></div>` : ''}`;
     // the hero plays silently, on a loop, only while it can be seen
     const c = $('#heroFilm'), x = c.getContext('2d'), amb = ambient(c, $('#heroAmb'));
     let t = 1.2, visible = true;
@@ -193,7 +193,7 @@ export async function jiraApp(root, ctx) {
     rm.innerHTML = `
       <div class="roomTop rise" style="--i:0">
         <button class="back" data-act="back">${icon('back')}Showtimes</button>
-        <div class="rtTitle"><b>${esc(f.project)} ${esc(f.name)}</b><span>${f.released ? 'Released ' + esc(f.short || f.date) : f.releaseIso ? 'Rough cut · due ' + esc(f.short) : 'Rough cut'} · ${f.count.toLocaleString('en-US')} work item${f.count === 1 ? '' : 's'}${f.crew.length ? ` · ${f.crew.length} ${f.crew.length === 1 ? 'person' : 'people'}` : ''}</span></div>
+        <div class="rtTitle"><b>${esc(f.project)} ${esc(f.name)}</b><span>${f.released ? 'Released ' + esc(f.short || f.date) : f.releaseIso ? 'Rough cut · due ' + esc(f.short) : 'Rough cut'} · ${f.count.toLocaleString('en-US')} work item${f.count === 1 ? '' : 's'}${f.crew.length && !f.sampled ? ` · ${f.crew.length} ${f.crew.length === 1 ? 'person' : 'people'}` : ''}</span></div>
         <div class="seg" id="aud"><span class="thumb"></span>${['team', 'customers', 'board'].map((a) => `<button data-a="${a}" class="${a === aud ? 'on' : ''}">For ${AUD_LABEL[a]}</button>`).join('')}</div>
       </div>
       <div class="roomGrid">
@@ -233,7 +233,7 @@ export async function jiraApp(root, ctx) {
             <div class="scl" id="scl"></div>
           </div>
           <div class="pane" data-pane="credits">
-            <div class="by">${f.crew.length ? `Everyone with work in ${esc(f.name)}, most work first. Bots are left out.` : `No one is assigned to work in ${esc(f.name)} yet, so the film thanks the team.`}</div>
+            <div class="by">${f.crew.length ? (f.sampled ? `People from a sample of ${f.name}'s ${f.count.toLocaleString('en-US')} work items, most work first. Bots are left out.` : `Everyone with work in ${esc(f.name)}, most work first. Bots are left out.`) : `No one is assigned to work in ${esc(f.name)} yet, so the film thanks the team.`}</div>
             <div class="ppl" id="ppl">${f.crew.map((p, k) => `<div class="pp">${faceHTML(p.first, k, AV)}<div><b>${esc(p.name)}</b><span>${p.count} work item${p.count === 1 ? '' : 's'}</span></div></div>`).join('')}</div>
           </div>
         </aside>

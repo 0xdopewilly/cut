@@ -323,8 +323,10 @@ export const CutFilm = (() => {
     if (!up && c.count) { const cs = Math.min(w * .58, w * .58 * 4 / Math.max(4, String(c.count).length)); ctx.font = `700 ${cs}px ${FONT}`; ctx.letterSpacing = `${-cs * .06}px`; ctx.fillStyle = rgba(fg, .055); ctx.fillText(c.count.toLocaleString('en-US'), -w * .05, h * .5); ctx.letterSpacing = '0px'; }
     const sm = w * .032;
     ctx.font = `600 ${sm}px ${FONT}`; ctx.letterSpacing = `${sm * .28}px`; ctx.fillStyle = rgba(fg, .66);
-    ctx.fillText(clip(ctx, c.project.toUpperCase(), w * .5), w * .075, h * .085);
-    ctx.textAlign = 'right'; ctx.fillStyle = up ? A : rgba(fg, .45); ctx.fillText(up ? (progress >= 1 ? 'READY TO SHIP' : 'IN PRODUCTION') : (c.kind === 'sprint' ? 'SPRINT FILM' : 'A CUT FILM'), w * .925, h * .085); ctx.textAlign = 'left';
+    const tag = up ? (progress >= 1 ? 'READY TO SHIP' : 'IN PRODUCTION') : (c.kind === 'sprint' ? 'SPRINT FILM' : 'A CUT FILM');
+    // the project name gets whatever the tag leaves, so the two never touch
+    ctx.fillText(clip(ctx, c.project.toUpperCase(), w * .85 - ctx.measureText(tag).width - w * .06), w * .075, h * .085);
+    ctx.textAlign = 'right'; ctx.fillStyle = up ? A : rgba(fg, .45); ctx.fillText(tag, w * .925, h * .085); ctx.textAlign = 'left';
     ctx.letterSpacing = '0px';
     const ts = fit(ctx, c.name, 600, w * .86, w * .25);
     ctx.font = `600 ${ts}px ${FONT}`; ctx.letterSpacing = `${-ts * .035}px`;
@@ -333,7 +335,7 @@ export const CutFilm = (() => {
     ctx.fillStyle = g; ctx.fillText(c.name, w * .065, h * .69); ctx.letterSpacing = '0px';
     ctx.fillStyle = A; ctx.fillRect(w * .075, h * .725, w * .26, Math.max(2, w * .011));
     ctx.font = `500 ${w * .041}px ${FONT}`; ctx.fillStyle = rgba(fg, up ? .55 : .8);
-    const crew = c.peopleCount != null ? c.peopleCount : c.crew ? c.crew.length : (c.people || []).length, cnt = (c.count || 0).toLocaleString('en-US');
+    const crew = c.sampled ? 0 : c.peopleCount != null ? c.peopleCount : c.crew ? c.crew.length : (c.people || []).length, cnt = (c.count || 0).toLocaleString('en-US');
     ctx.fillText(up ? (c.short ? `Due ${c.short}` : `${cnt} work items`) : `${cnt} work item${c.count === 1 ? '' : 's'}${crew ? ` · ${crew} ${crew === 1 ? 'person' : 'people'}` : ''}`, w * .075, h * .79);
     if (up) {
       const pw = w * .85, bh = w * .016; ctx.fillStyle = rgba(fg, .14); ctx.beginPath(); ctx.roundRect(w * .075, h * .865, pw, bh, bh / 2); ctx.fill();

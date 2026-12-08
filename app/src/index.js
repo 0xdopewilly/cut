@@ -70,7 +70,7 @@ async function filmsOf(projectId) {
 }
 
 const summary = (rec) => rec && ({
-  count: rec.facts.count, done: rec.facts.done, people: rec.facts.crew.length, accent: rec.facts.accent, alt: rec.facts.alt, pbg: rec.facts.pbg, pfg: rec.facts.pfg,
+  count: rec.facts.count, done: rec.facts.done, people: rec.facts.sampled ? null : rec.facts.crew.length, accent: rec.facts.accent, alt: rec.facts.alt, pbg: rec.facts.pbg, pfg: rec.facts.pfg,
   premiere: rec.premiere, audience: rec.audience, written: rec.written, made: rec.made, updated: rec.updated,
 });
 
@@ -86,8 +86,11 @@ async function showtimes(projectId) {
   const counts = Object.fromEntries(counted);
   const shape = (v) => ({ ...v, film: summary(films[v.id]), counts: counts[v.id] || null });
   // the latest film comes whole, so the page can play it without a second trip
-  const hero = released[0] ? films[released[0].id] || null : null;
-  return { project, released: released.map(shape), upcoming: upcoming.map(shape), settings, hero };
+  // no release yet (a fresh site): lead with the rough cut of the version furthest along
+  const ratio = (v) => { const c = counts[v.id]; return c && c.total ? (c.done || 0) / c.total : -1; };
+  const heroV = released[0] || upcoming.filter((v) => ratio(v) >= 0).sort((a, b) => ratio(b) - ratio(a))[0] || null;
+  const hero = heroV ? films[heroV.id] || null : null;
+  return { project, released: released.map(shape), upcoming: upcoming.map(shape), settings, hero, heroId: heroV ? heroV.id : null };
 }
 
 /* ---------- UI resolver ---------- */
@@ -195,7 +198,7 @@ export async function getReleaseFacts(payload) {
       versionId: f.id, version: f.name, project: f.project, released: f.released, date: f.date, span: f.span,
       workItems: f.count, done: f.done, bugs: f.bugs,
       highlights: f.highlights.map((h) => h.t), bigOne: f.big ? f.big.title : null, numbersOnScreen: f.stats.map(([n, l]) => `${n} ${l}`),
-      people: f.crew.map((c) => c.first), peopleCount: f.crew.length,
+      people: f.crew.map((c) => c.first), peopleCount: f.sampled ? null : f.crew.length,
       currentScripts: rec.scripts, writtenBy: rec.written,
       scenes: ['1 Title: names the release', '2 Shipped: how many work items, over how long', '3 Highlights: up to three, in this order', '4 The big one: the biggest change', '5 Numbers: say the numbers shown on screen', '6 Credits: thank the people', '7 Out now: the release name, out now (or coming soon)'],
     };
