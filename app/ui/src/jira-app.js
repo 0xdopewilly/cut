@@ -4,6 +4,7 @@ import { CutFilm } from './film-engine.js';
 import { createPlayer } from './player.js';
 import { fitScenes, onVoices, NARRATORS } from './narrator.js';
 import { Score } from './audio.js';
+import { exportFilm, canExport, fileName } from './export.js';
 import { paletteFor, longDate, shortDate } from '../../src/facts.js';
 import { $, $$, esc, icon, loop, ambient, wireSeg, setSeg, segThumb, toast, tilt, AUD_LABEL, faceHTML, ago } from './ui.js';
 
@@ -219,6 +220,7 @@ export async function jiraApp(root, ctx) {
             <button class="btn primary" id="premiereBtn">${icon('page')}<span>${rec.premiere ? 'Update the premiere' : 'Premiere in Confluence'}</span></button>
             ${rec.premiere ? `<button class="btn onDark" data-open="${esc(rec.premiere.url)}">Open premiere${icon('out')}</button>` : ''}
             <button class="btn ghost" id="copyBtn">${icon('link')}Copy link</button>
+            ${canExport() ? `<button class="btn ghost prog" id="mp4Btn">${icon('down')}<span>Download MP4</span></button>` : ''}
             <span class="note">${icon('shield')}Drawn on this computer</span>
           </div>
         </div>
@@ -363,6 +365,21 @@ export async function jiraApp(root, ctx) {
       delete this.dataset.busy;
     };
     $('#copyBtn', rm).onclick = () => copy(rec.premiere ? rec.premiere.url : appPage);
+    // the film as a file for Slack, release notes or socials: made here, on this computer
+    const mp4 = $('#mp4Btn', rm);
+    if (mp4) mp4.onclick = async () => {
+      if (mp4.classList.contains('busy')) return;
+      if (P.st.mode === 'playing' || P.st.mode === 'leader') P.pause();
+      const lbl = $('span', mp4); mp4.classList.add('busy');
+      try {
+        const { blob } = await exportFilm({ cut: { ...f, score: rec.score }, look: rec.look, narrator: rec.narrator, lines: lines.slice(),
+          onProgress: (k) => { lbl.textContent = `Making the MP4 · ${Math.round(k * 100)}%`; mp4.style.setProperty('--k', k.toFixed(3)); } });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(f, aud);
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+        toast(`Saved <b>${esc(a.download)}</b> · ${(blob.size / 1048576).toFixed(1)} MB, captions and music`);
+      } catch (e) { toast(esc(e.message || String(e)), { bad: true, label: 'Try again', run: () => mp4.click() }); }
+      finally { mp4.classList.remove('busy'); lbl.textContent = 'Download MP4'; mp4.style.removeProperty('--k'); }
+    };
 
     return {
       play: () => P.play(),

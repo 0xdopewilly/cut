@@ -423,3 +423,9 @@ html[data-color-mode="dark"] .amb canvas { opacity: .5; }
   .shelf { grid-template-columns: repeat(2, 1fr); }
   .heroCopy h2 { font-size: 28px; }
 }
+
+/* a button that fills as its work runs (the MP4 export) */
+.btn.prog.busy { pointer-events: none; }
+.btn.prog::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--k, 0) * 100%); background: var(--signal); box-shadow: 0 0 10px var(--signal); transition: width .2s linear; }
+.btn.prog:not(.busy)::after { opacity: 0; }
+.btn.prog span { font-variant-numeric: tabular-nums; }
