@@ -1,0 +1,77 @@
+/* The writer: facts → seven narration lines, one per scene, for three audiences.
+   Deterministic, so a release always gets a film the moment it ships, even with Rovo switched off.
+   Rovo (the Cut Director agent) can rewrite any of these; its lines replace these ones. */
+import { numberWords } from './facts.js';
+
+export const AUDIENCES = ['team', 'customers', 'board'];
+
+import { sentenceCase } from './facts.js';
+// mid-sentence: lower the first letter unless the first word is an acronym or a name-like word (iOS, API, Okta stays only if not sentence start)
+const lower = (s) => { s = sentenceCase(s); const w = s.split(' ')[0]; return /^[A-Z][a-z]/.test(w) && !/[A-Z]/.test(w.slice(1)) ? s[0].toLowerCase() + s.slice(1) : s; };
+const strip = (s) => s.replace(/[.!?…]+$/, '');
+const num = (n) => (n >= 1000 ? n.toLocaleString('en-US') : String(n));
+const say = (n) => (n <= 12 ? numberWords(n) : num(n)); // small numbers read better as words
+const cap = (x) => x[0].toUpperCase() + x.slice(1);
+
+function listOf(parts, joiner = 'and') {
+  const p = parts.filter(Boolean);
+  if (p.length <= 1) return p[0] || '';
+  return p.slice(0, -1).join(', ') + `, ${joiner} ` + p[p.length - 1];
+}
+
+export function writeScripts(f) {
+  const h = f.highlights.map((x) => strip(x.t));
+  const big = f.big ? strip(f.big.title) : null;
+  const n = f.crew.length;
+  const rough = !f.released;
+  const when = f.releaseIso === new Date().toISOString().slice(0, 10) ? 'today' : `on ${f.date}`;
+  const over = f.span ? `, over ${f.span}` : '';
+  const items = (w) => `${say(f.count)} ${w}${f.count === 1 ? '' : 's'}`;
+  const Items = (w) => cap(items(w));
+  const bugsLine = (a, b) => (f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? a : b}` : null);
+  const who = n === 0 ? 'The team made this.' : n === 1 ? `${f.crew[0].first} made this. Thank you.` : `${say(n)[0].toUpperCase() + say(n).slice(1)} people made this. Thank you.`;
+  function numbersLine() {
+    const parts = [bugsLine('bug fixed', 'bugs fixed'), f.weeks ? `${cap(say(f.weeks))} ${f.weeks === 1 ? 'week' : 'weeks'} of work` : null].filter(Boolean);
+    if (parts.length) return parts.join('. ') + '.';
+    if (rough) return f.done ? `${cap(say(f.done))} done, ${say(f.count - f.done)} to go.` : `Every one of them, planned and tracked.`;
+    if (!f.done) return `Every one of them, tracked in Jira.`;
+    return f.done < f.count ? `${cap(say(f.done))} of them done and dusted.` : `Every one of them, done.`;
+  }
+  const highlightTeam = h.length ? h.map((x, i) => (i === h.length - 1 && h.length > 1 ? `And ${lower(x)}.` : `${sentenceCase(x)}.`)).join(' ') : `Every item, done and dusted.`;
+
+  const team = [
+    rough ? `${f.name} is on its way.` : `${f.project} shipped ${f.name} ${when}.`,
+    `${Items('work item')}${over}.`,
+    highlightTeam,
+    big ? `And the big one: ${lower(big)}.` : `And everything in between.`,
+    numbersLine(),
+    who,
+    rough ? `${f.name}. Coming soon.` : `${f.name}. Out now.`,
+  ];
+  const customers = [
+    rough ? `${f.name} is almost here.` : `${f.name} is here.`,
+    `${Items('improvement')}${f.span ? `, in ${f.span}` : ''}.`,
+    h.length ? `${listOf(h.map((x, i) => (i ? lower(x) : sentenceCase(x))))}.` : `Lots of small things, done right.`,
+    big ? `The biggest change: ${lower(big)}.` : `All of it, for you.`,
+    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'fix' : 'fixes'}, so things just work.` : `Polished, start to finish.`,
+    n > 1 ? `Made by ${say(n)} people who care.` : n === 1 ? `Made with care by ${f.crew[0].first}.` : `Made with care.`,
+    rough ? `${f.name}. Coming soon.` : `${f.name}. Available today.`,
+  ];
+  const board = [
+    rough ? (f.count && f.done / f.count >= .05 ? `${f.project} is ${Math.round(f.done / f.count * 100)} percent through ${f.name}.` : `${f.project} has started ${f.name}.`) : `${f.project} delivered ${f.name} ${when}.`,
+    `${Items('item')} ${rough ? 'planned' : 'shipped'}${f.span ? ` in ${f.span}` : ''}.`,
+    h.length ? `Highlights: ${listOf(h.map(lower))}.` : `Scope delivered as planned.`,
+    big ? `Headline: ${lower(big)}.` : `No surprises.`,
+    f.bugs > 0 ? `${cap(say(f.bugs))} ${f.bugs === 1 ? 'defect' : 'defects'} closed.` : rough ? `On track.` : `Quality held.`,
+    n > 1 ? `A team of ${say(n)}.` : n === 1 ? `Delivered by ${f.crew[0].first}.` : `Delivered by the team.`,
+    rough ? `${f.name}. In progress.` : `${f.name}. Shipped.`,
+  ];
+  return { team, customers, board };
+}
+
+// what Rovo hands back must fit the film: seven short lines, plain text
+export function cleanLines(lines) {
+  const out = (lines || []).slice(0, 7).map((l) => String(l || '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 180));
+  if (out.length !== 7 || out.some((l) => !l)) throw new Error('A film script needs exactly seven non-empty lines, one per scene.');
+  return out;
+}

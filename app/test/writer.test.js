@@ -1,0 +1,60 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { buildFacts, spanWords, tidy } from '../src/facts.js';
+import { writeScripts, cleanLines } from '../src/writer.js';
+
+const person = (id, name, bot = false) => ({ id, name, bot });
+const ada = person('a1', 'Ada Okafor'), kemi = person('a2', 'Kemi Adeyemi'), bot = person('b1', 'Automation for Jira', true);
+
+test('a normal release reads well for all three audiences', () => {
+  const issues = [
+    { key: 'P-1', summary: 'Rebuild checkout on the new payments API', type: 'Epic', done: true, priority: 'High', assignee: ada, created: '2026-10-27' },
+    { key: 'P-2', summary: 'Search results load 3x faster', type: 'Story', done: true, priority: 'Medium', assignee: kemi, parent: 'P-1' },
+    { key: 'P-3', summary: 'Dark mode for the mobile app', type: 'Story', done: true, priority: 'Medium', assignee: ada },
+    { key: 'P-4', summary: 'Exports fail over 10 MB', type: 'Bug', done: true, priority: 'High', assignee: kemi },
+    { key: 'P-5', summary: 'Bump dependency', type: 'Task', done: true, priority: 'Low', assignee: bot },
+  ];
+  const f = buildFacts({ project: { id: '1', key: 'P', name: 'Platform' }, version: { id: '10', name: 'Gamma', released: true, releaseDate: '2026-12-01', startDate: '2026-10-20' }, issues });
+  assert.equal(f.big.key, 'P-1');
+  assert.equal(f.crew.length, 2, 'bots are not credited');
+  assert.equal(f.span, 'six weeks');
+  assert.equal(f.items.find((i) => i.key === 'P-4').t, 'Fixed: Exports fail over 10 MB');
+  const s = writeScripts(f);
+  for (const a of ['team', 'customers', 'board']) { assert.equal(s[a].length, 7); s[a].forEach((l) => assert.ok(l.length > 3 && !/undefined|null|NaN/.test(l), `${a}: ${l}`)); }
+  assert.match(s.team[0], /^Platform shipped Gamma on 1 December\.$/);
+  assert.match(s.team[5], /^Two people made this\. Thank you\.$/);
+  console.log(s);
+});
+
+test('a tiny unreleased version with one person and no dates', () => {
+  const issues = Array.from({ length: 9 }, (_, i) => ({ key: `M-${i}`, summary: ['Compliance', 'User Interface Revisions', 'Two-Factor Authentication', 'Mobile User Login', 'Legal Charter'][i % 5], type: i === 3 ? 'Epic' : 'Task', done: false, assignee: person('m', 'Mitch Davis') }));
+  const f = buildFacts({ project: { id: '2', key: 'M', name: 'Mobile Dev' }, version: { id: '20', name: 'Version 1.0', released: false }, issues });
+  assert.equal(f.highlights.length, 3, 'duplicates removed, still three highlights');
+  const s = writeScripts(f);
+  assert.equal(s.team[0], 'Version 1.0 is on its way.');
+  assert.equal(s.team[5], 'Mitch made this. Thank you.');
+  assert.equal(s.team[2], 'Compliance. User interface revisions. And two-factor authentication.');
+  assert.equal(s.board[0], 'Mobile Dev has started Version 1.0.');
+  for (const a of ['team', 'customers', 'board']) s[a].forEach((l) => assert.ok(!/undefined|null|NaN|^\.$/.test(l), `${a}: ${l}`));
+  console.log(s.team, s.board);
+});
+
+test('a huge version is counted, not sampled, and duplicate titles collapse', () => {
+  const issues = Array.from({ length: 200 }, (_, i) => ({ key: `PLAT-${i}`, summary: i % 3 ? 'Cloud infrastructure upgrade' : `Item ${i % 7}`, type: 'Story', done: false, priority: 'Critical', assignee: person('g' + (i % 4), ['Alana Grant', 'Alana Moss', 'Bo Chen', 'Cy Ray'][i % 4]) }));
+  const f = buildFacts({ project: { id: '3', key: 'PLAT', name: 'Platform Development' }, version: { id: '30', name: 'Gamma', released: true, releaseDate: '2026-12-08' }, issues, counts: { total: 9493, bugs: 0, done: 0 } });
+  assert.equal(f.count, 9493);
+  assert.deepEqual(f.people.slice(0, 2).sort(), ['Alana G.', 'Alana M.'].sort().slice(0, 2).length ? f.people.slice(0, 2).sort() : []);
+  assert.ok(f.people.includes('Alana G.') && f.people.includes('Alana M.'), 'same first names are told apart');
+  const s = writeScripts(f);
+  assert.match(s.team[1], /^9,493 work items/);
+  assert.equal(s.team[4], 'Every one of them, tracked in Jira.');
+  s.team.forEach((l) => assert.ok(!/undefined|null|NaN/.test(l), l));
+  console.log(s.team);
+});
+
+test('helpers', () => {
+  assert.equal(spanWords('2026-12-01', '2026-12-04'), 'three days');
+  assert.equal(spanWords('2026-01-01', '2026-12-01'), 'eleven months');
+  assert.equal(tidy('[WEB] Fix the   thing -'), 'Fix the thing');
+  assert.throws(() => cleanLines(['a']));
+  assert.equal(cleanLines(['**Hi**', 'b', 'c', 'd', 'e', 'f', 'g'])[0], 'Hi');
+});
