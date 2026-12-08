@@ -125,7 +125,7 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   // features first, then fixes; chores and bot work only if there is nothing else to show
   const chore = (it) => (it.assignee && it.assignee.bot) || CHORE.test(it.summary || '');
   const highlights = [...rest.filter((it) => !isBug(it) && !chore(it)), ...rest.filter((it) => isBug(it) && !chore(it)), ...rest.filter(chore)].slice(0, 3);
-  const items = [big, ...rest].filter(Boolean).slice(0, 6);
+  const all = [big, ...rest].filter(Boolean), items = all.slice(0, 6);
 
   // the people who made it: assignees, most work first; bots and integrations left out
   const tally = new Map();
@@ -170,6 +170,7 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
     count: total, span, bugs, bugsFixed, bugsOpen, weeks, sampled,
     done,
     items: items.map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? (!it.done ? 'Fix: ' : 'Fixed: ') + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
+    list: [...all.filter((it) => !chore(it)), ...all.filter(chore)].slice(0, 15).map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? (!it.done ? 'Fix: ' : 'Fixed: ') + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
     highlights: highlights.map((it) => ({ key: it.key, t: sentence(isBug(it) && !/^fix/i.test(it.summary) ? (!it.done ? 'Fixing: ' : 'Fixed: ') + lowerFirst(sentenceCase(phrase(it.summary, 48))) : sentenceCase(phrase(it.summary))) })),
     big: big ? { key: big.key, title: sentenceCase(phrase(big.summary)), card: tidy(big.summary, 30), status: big.status || (big.done ? 'Done' : ''), done: !!big.done, type: big.type } : null,
     stats,

@@ -27,13 +27,13 @@ export function macroNode({ appId, envId, macroKey, localId, film }) {
 export function filmPayload(rec, audience) {
   const f = rec.facts;
   return {
-    facts: { ...f, crew: f.crew.slice(0, 40).map(({ id, name, first, count }) => ({ id, name, first, count })) },
+    facts: { ...f, list: undefined, crew: f.crew.slice(0, 40).map(({ id, name, first, count }) => ({ id, name, first, count })) },
     lines: rec.scripts[audience], audience, narrator: rec.narrator || 'wren', look: rec.look || 'premiere', score: rec.score || 0,
     rovo: rec.written && rec.written[audience] === 'rovo',
   };
 }
 
-export function pageTitle(f) { return `${f.name} · ${f.project} · the film`; }
+export function pageTitle(f) { return `${f.project} ${f.name} · the film`; }
 
 export function pageDoc({ rec, audience, macro, jiraUrl }) {
   const f = rec.facts, lines = rec.scripts[audience];
@@ -54,7 +54,8 @@ export function pageDoc({ rec, audience, macro, jiraUrl }) {
   if (f.highlights.length || f.big) {
     content.push(heading(f.released ? 'What shipped' : 'What is coming'));
     const seen = new Set(), rows = [];
-    for (const it of [f.big && { key: f.big.key, t: f.big.title, url: (f.items.find((i) => i.key === f.big.key) || {}).url }, ...f.items].filter(Boolean)) {
+    const pool = f.list || f.items;
+    for (const it of [f.big && { key: f.big.key, t: f.big.title, url: (pool.find((i) => i.key === f.big.key) || {}).url }, ...pool].filter(Boolean)) {
       if (seen.has(it.key)) continue; seen.add(it.key);
       rows.push([link(it.key, it.url), text(` ${it.t.replace(/[.]$/, '')}`)]);
     }
