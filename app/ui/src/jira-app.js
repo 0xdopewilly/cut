@@ -75,7 +75,7 @@ export async function jiraApp(root, ctx) {
   }
 
   function renderShowtimes() {
-    const st = $('#st'), s = data.settings, latest = data.released[0] || data.upcoming.find((v) => v.id === data.heroId) || null, shipped = !!(latest && latest.released), recent = latest && latest.film && latest.film.made === 'auto' && latest.film.premiere && Date.now() - new Date(latest.film.premiere.at).getTime() < 864e5;
+    const st = $('#st'), s = data.settings, latest = data.released[0] || data.upcoming.find((v) => v.id === data.heroId) || null, shipped = !!(latest && latest.released), recent = latest && latest.film && latest.film.made === 'auto' && latest.film.shippedAt && Date.now() - new Date(latest.film.shippedAt).getTime() < 864e5;
     st.innerHTML = `
       <header class="phead rise" style="--i:0">
         <div><div class="crumbs">${esc(data.project.name)}<span>/</span>Apps</div><h1 class="pt">Showtimes</h1></div>
@@ -86,8 +86,8 @@ export async function jiraApp(root, ctx) {
         </div>
       </header>
       ${recent ? `<div class="banner rise" style="--i:1"><div class="spot">${icon('ship')}</div>
-        <p><b>${esc(latest.name)} was released ${ago(latest.film.premiere.at)}.</b> <span>Its film is made, and the premiere is live in Confluence.</span></p>
-        <div class="x"><button class="btn glass sm" data-open="${esc(latest.film.premiere.url)}">Open premiere${icon('out')}</button><button class="close" data-act="dismiss" aria-label="Dismiss">${icon('x')}</button></div></div>` : ''}
+        <p><b>${esc(latest.name)} was released ${ago(latest.film.shippedAt)}.</b> <span>${latest.film.premiere ? 'Its film is made, and the premiere is live in Confluence.' : 'Its film is made and ready to watch.'}</span></p>
+        <div class="x">${latest.film.premiere ? `<button class="btn glass sm" data-open="${esc(latest.film.premiere.url)}">Open premiere${icon('out')}</button>` : ''}<button class="close" data-act="dismiss" aria-label="Dismiss">${icon('x')}</button></div></div>` : ''}
       <div id="heroSlot"></div>
       ${data.upcoming.length ? `<div class="secH rise" style="--i:3"><h3>Coming soon</h3><span>Each one becomes a film the moment you press Release.</span></div><div class="soon rise" style="--i:4" id="soon"></div>` : ''}
       ${data.released.length > (shipped ? 1 : 0) ? `<div class="secH rise" style="--i:5"><h3>Back catalogue</h3><span>${data.released.length} ${data.released.length === 1 ? 'film' : 'films'}</span></div><div class="shelf rise" style="--i:6" id="shelf"></div>` : ''}

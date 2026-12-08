@@ -16,10 +16,12 @@ export function createPlayer({ canvas, ambCanvas, caption, cut, look = 'premiere
   let film, script = lines.slice(), voiceId = narrator, lookId = look, ambN = 0, shown = -1;
 
   function rebuild() { film = make(cut, lookId, fitScenes(script, voiceId)); st.t = Math.min(st.t, film.len - .01); api.film = film; }
+  // the still before play: the shipped scene once its count has landed, never a number caught mid-count
+  const stillT = () => { const sc = film.scenes[1]; return sc ? Math.min(sc.t1 - .05, sc.t0 + 2.4) : 1.9; };
   const sceneAt = (t) => { let i = 0; while (i < film.scenes.length - 1 && t >= film.scenes[i].t1) i++; return i; };
   function render(force) {
     if (st.mode === 'leader') leader(x, st.lead);
-    else film.draw(x, st.mode === 'idle' && st.t === 0 ? 1.9 : st.t, st.drift);
+    else film.draw(x, st.mode === 'idle' && st.t === 0 ? stillT() : st.t, st.drift);
     if (ax && (force || ambN++ % 3 === 0)) ax.drawImage(canvas, 0, 0, ambCanvas.width, ambCanvas.height);
   }
   function setCaption(i) {

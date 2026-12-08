@@ -28,7 +28,7 @@ async function build(who, versionId, prev, settings) {
     facts, scripts, written,
     audience: (prev && prev.audience) || settings.audience, narrator: (prev && prev.narrator) || settings.narrator,
     look: (prev && prev.look) || settings.look, score: prev && prev.score != null ? prev.score : settings.score,
-    premiere: (prev && prev.premiere) || null, made: (prev && prev.made) || 'manual',
+    premiere: (prev && prev.premiere) || null, made: (prev && prev.made) || 'manual', shippedAt: (prev && prev.shippedAt) || null,
   };
 }
 
@@ -71,7 +71,7 @@ async function filmsOf(projectId) {
 
 const summary = (rec) => rec && ({
   count: rec.facts.count, done: rec.facts.done, people: rec.facts.sampled ? null : rec.facts.crew.length, accent: rec.facts.accent, alt: rec.facts.alt, pbg: rec.facts.pbg, pfg: rec.facts.pfg,
-  premiere: rec.premiere, audience: rec.audience, written: rec.written, made: rec.made, updated: rec.updated,
+  premiere: rec.premiere, audience: rec.audience, written: rec.written, made: rec.made, shippedAt: rec.shippedAt, updated: rec.updated,
 });
 
 // the project's showtimes: films out now, and versions still in production
@@ -153,7 +153,7 @@ export async function onRelease(event) {
   const v = event && event.version; if (!v || !v.id || !v.projectId) return;
   const projectId = String(v.projectId), settings = await getSettings(projectId);
   const rec = await build('app', String(v.id), await getFilm(projectId, String(v.id)), settings);
-  rec.made = 'auto'; await putFilm(rec);
+  rec.made = 'auto'; rec.shippedAt = new Date().toISOString(); await putFilm(rec);
   console.log(`release ${v.name} (${v.id}): film made, ${rec.facts.count} work items`);
   if (settings.auto && settings.spaceId) {
     try { const pg = await doPremiere(rec, settings.audience); console.log(`release ${v.name}: premiered on page ${pg && pg.premiere && pg.premiere.pageId}`); }
