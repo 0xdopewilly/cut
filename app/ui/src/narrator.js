@@ -32,7 +32,7 @@ export function voiceFor(id) {
 export function voiceLabel(v) {
   return v ? v.name.replace(/^Microsoft /, '').replace(/ Multilingual/, '').replace(/ Online \(Natural\)/, ' · natural').replace(/ - English.*$/, '') : 'Default English voice';
 }
-export function onVoices(cb) { if (!ok) return; cb(); speechSynthesis.addEventListener('voiceschanged', cb); }
+export function onVoices(cb) { if (!ok) return () => {}; cb(); speechSynthesis.addEventListener('voiceschanged', cb); return () => speechSynthesis.removeEventListener('voiceschanged', cb); }
 
 /* ---- how long will a line take to say? ---- */
 const PAUSE = { ',': .1, ';': .2, ':': .18, '.': .32, '!': .32, '?': .32, '—': .16, '–': .16 };

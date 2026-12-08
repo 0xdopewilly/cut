@@ -135,7 +135,7 @@ export const CutFilm = (() => {
         const hs = c.highlights || [], n = hs.length;
         txt(ctx, 'HIGHLIGHTS', 96, 150, 24, 600, rgba(fg, .5), seg(s, .05, .6), 1, 0, 6);
         if (!n) {
-          const t = rough ? 'Work in progress.' : 'Every item, done.';
+          const t = rough ? 'Work in progress.' : c.done >= c.count ? 'Every item, done.' : 'Item by item.';
           txt(ctx, t, 88, 420, fit(ctx, t, 600, 1060, 120), 600, fg, seg(s, .3, 1.1), 0, 1, -3);
           return;
         }
@@ -210,7 +210,7 @@ export const CutFilm = (() => {
           txt(ctx, 'Thank you.', W / 2, 440, 64, 600, A, seg(s, 1.2, 2), 0, 1);
           ctx.textAlign = 'left'; return;
         }
-        const head = crewN === 1 ? `Made by ${people[0]}.` : `Made by ${num(crewN)} people.`;
+        const head = c.sampled ? 'Made by the team.' : crewN === 1 ? `Made by ${people[0]}.` : `Made by ${num(crewN)} people.`;
         txt(ctx, head, 92, 182, fit(ctx, head, 600, 720, 64), 600, fg, seg(s, .05, .8));
         ctx.textAlign = 'right'; txt(ctx, 'Thank you.', 1188, 182, 64, 600, A, seg(s, 2.2, 3)); ctx.textAlign = 'left';
         const face = (x, y, r, k, label, sc) => {
@@ -222,20 +222,21 @@ export const CutFilm = (() => {
           ctx.font = `600 ${fit(ctx, label, 600, r * 1.5, r * .7)}px ${FONT}`; ctx.fillText(label, 0, r * .25);
           ctx.restore();
         };
-        if (crewN === 1) {
+        if (crewN === 1 && !c.sampled) {
           const p = seg(s, .3, 1); if (p <= 0) return;
           face(W / 2, 384, 96, 0, people[0][0], ease.back(p));
           ctx.globalAlpha = ease.out(p); ctx.fillStyle = fg; ctx.font = `500 34px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(people[0], W / 2, 540); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
           return;
         }
         // up to fourteen faces; past that, thirteen and a "+N more"
-        const more = crewN > 14 ? crewN - 13 : 0, slots = more ? [...people.slice(0, 13), null] : people.slice(0, 14);
+        const more = crewN > 14 ? crewN - 13 : 0, open = c.sampled && crewN <= 13;
+        const slots = more || open ? [...people.slice(0, 13), null] : people.slice(0, 14);
         const n = slots.length, per = n <= 7 ? n : Math.ceil(n / 2);
         slots.forEach((name, k) => {
           const row = Math.floor(k / per), inRow = row === 0 ? Math.min(per, n) : n - per, col = k - row * per;
           const p = seg(s, .3 + k * .06, .95 + k * .06); if (p <= 0) return;
           const x = W / 2 + (col - (inRow - 1) / 2) * 160, y = n <= 7 ? 384 : 322 + row * 172;
-          face(x, y, 48, name ? k : -1, name ? name[0] : `+${num(more)}`, ease.back(p));
+          face(x, y, 48, name ? k : -1, name ? name[0] : more ? `+${num(more)}` : '+', ease.back(p));
           ctx.globalAlpha = ease.out(p); ctx.fillStyle = fg; ctx.font = `500 22px ${FONT}`; ctx.textAlign = 'center';
           ctx.fillText(name ? clip(ctx, name, 150) : 'more', x, y + 84); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
         });
@@ -326,7 +327,7 @@ export const CutFilm = (() => {
     ctx.font = `600 ${ts}px ${FONT}`; ctx.letterSpacing = `${-ts * .035}px`; ctx.fillStyle = up ? rgba(fg, .4) : fg; ctx.fillText(c.name, w * .065, h * .69); ctx.letterSpacing = '0px';
     ctx.fillStyle = up ? rgba(fg, .2) : A; ctx.fillRect(w * .075, h * .725, w * .26, Math.max(2, w * .011));
     ctx.font = `500 ${w * .041}px ${FONT}`; ctx.fillStyle = rgba(fg, up ? .55 : .8);
-    const crew = c.crew ? c.crew.length : (c.people || []).length, cnt = (c.count || 0).toLocaleString('en-US');
+    const crew = c.peopleCount != null ? c.peopleCount : c.crew ? c.crew.length : (c.people || []).length, cnt = (c.count || 0).toLocaleString('en-US');
     ctx.fillText(up ? (c.short ? `Due ${c.short}` : `${cnt} work items`) : `${cnt} work item${c.count === 1 ? '' : 's'}${crew ? ` · ${crew} ${crew === 1 ? 'person' : 'people'}` : ''}`, w * .075, h * .79);
     const progress = o.progress ?? (c.count ? (c.done || 0) / c.count : 0);
     if (up) {

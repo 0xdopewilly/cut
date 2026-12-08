@@ -43,5 +43,7 @@ export const Score = {
     if (bus && ac) { const b = bus; b.gain.cancelScheduledValues(ac.currentTime); b.gain.setTargetAtTime(0, ac.currentTime, now ? .05 : .25); setTimeout(() => b.disconnect(), now ? 200 : 900); }
     bus = null; duckG = null;
   },
+  // called inside a click, so sound is allowed to start a moment later (after the film loads)
+  unlock() { try { ctx(); } catch { /* no audio */ } },
   preview(mood) { Score.start(mood); setTimeout(() => Score.stop(), 4200); },
 };

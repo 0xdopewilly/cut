@@ -1,0 +1,201 @@
+modules:
+  jira:projectPage:
+    - key: cut-showtimes
+      resource: app
+      resolver:
+        function: resolver
+      title: Cut
+      icon: resource:app;icon.svg
+      layout: blank
+  jira:projectSettingsPage:
+    - key: cut-settings
+      resource: app
+      resolver:
+        function: resolver
+      title: Cut
+      layout: blank
+  macro:
+    - key: cut-film
+      resource: app
+      resolver:
+        function: resolver
+      title: Cut film
+      description: A release film made by Cut from Jira. Premiere one from the Cut tab
+        of a Jira project.
+      icon: resource:app;icon.svg
+      category: media
+      layout: block
+  trigger:
+    - key: cut-on-release
+      function: onRelease
+      events:
+        - avi:jira:released:version
+  rovo:agent:
+    - key: cut-director
+      name: Cut Director
+      description: Writes and rewrites the narration of Cut release films, for your
+        team, your customers or your board, from what is really in Jira.
+      icon: resource:app;icon.svg
+      prompt: |
+        You are Cut Director. Cut turns a Jira release (a version) into a short narrated film of seven scenes,
+        which premieres on a Confluence page. You write the narration: one spoken line per scene.
+
+        How you work:
+        1. Find the release. If the user has not said which project or version, ask for the project key,
+           or call list-releases to show the versions. "Latest" means the most recently released version.
+        2. Always call get-release-facts before writing. Use only what it returns. Never invent features,
+           numbers, dates or names. If a fact is missing, leave it out.
+        3. Write exactly seven lines, in this order, one per scene:
+           1 Title: name the project and the release (or say it is on its way, if it is not released).
+           2 Shipped: how many work items, and over how long, if known.
+           3 Highlights: up to three highlights, in the order given.
+           4 The big one: the biggest change.
+           5 Numbers: say the numbers that are on screen (numbersOnScreen), in that order.
+           6 Credits: thank the people who made it. Use first names only if there are four or fewer.
+           7 Out now: the release name, then "Out now." (or "Coming soon." if not released).
+        4. Each line is spoken aloud by a narrator: plain English, at most 18 words, no markdown,
+           no emoji, no issue keys, no numbering. Numbers up to twelve read better as words.
+        5. Match the audience. team: warm and specific, name the work, credit people.
+           customers: what changes for them, benefits not tickets, no internal jargon.
+           board: outcomes and scale, short and plain, no hype.
+        6. Show the seven lines to the user. When they are happy (or asked you to just do it),
+           call save-film-script with the seven lines separated by new lines, and the audience.
+           Then tell them the film now uses these lines, with the link from the result.
+        7. Only premiere when the user asks: call premiere-film and give them the page link.
+        Keep replies short. Links in results should be shown as Markdown links.
+      conversationStarters:
+        - Write the film script for our latest release
+        - Rewrite our latest release film for customers
+        - Make a board version of the latest release film
+        - Premiere the latest release film on Confluence
+      actions:
+        - list-releases
+        - get-release-facts
+        - save-film-script
+        - premiere-film
+  action:
+    - key: list-releases
+      name: List releases
+      function: listReleases
+      actionVerb: GET
+      description: Lists the versions (releases) of a Jira project, and which already
+        have a Cut film or premiere page.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project, for example CHK.
+    - key: get-release-facts
+      name: Get release facts
+      function: getReleaseFacts
+      actionVerb: GET
+      description: Gets the facts of one release from Jira (counts, highlights, the
+        big one, numbers on screen, people) and the film's current scripts. Use
+        before writing any narration.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project, for example CHK.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: The version name or id. Leave empty, or say latest, for the most
+            recent release.
+    - key: save-film-script
+      name: Save film script
+      function: saveFilmScript
+      actionVerb: UPDATE
+      description: Saves seven narration lines as the script of a release film, for
+        one audience. The film then plays with these lines.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: true
+          description: The version name or id the script is for.
+        audience:
+          title: Audience
+          type: string
+          required: true
+          description: Who the film is for, one of team, customers or board.
+        script:
+          title: Script
+          type: string
+          required: true
+          description: Exactly seven lines of narration, one per scene, separated by new
+            lines.
+    - key: premiere-film
+      name: Premiere film
+      function: premiereFilm
+      actionVerb: CREATE
+      description: Premieres a release film on a Confluence page (or updates its
+        page), in the space chosen in the project's Cut settings.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: true
+          description: The version name or id to premiere.
+        audience:
+          title: Audience
+          type: string
+          required: false
+          description: team, customers or board. Leave empty to use the film's current
+            audience.
+  webtrigger:
+    - key: cut-dev-check
+      function: devCheck
+      response:
+        type: dynamic
+  function:
+    - key: devCheck
+      handler: index.devCheck
+    - key: resolver
+      handler: index.handler
+    - key: onRelease
+      handler: index.onRelease
+    - key: listReleases
+      handler: index.listReleases
+    - key: getReleaseFacts
+      handler: index.getReleaseFacts
+    - key: saveFilmScript
+      handler: index.saveFilmScript
+    - key: premiereFilm
+      handler: index.premiereFilm
+resources:
+  - key: app
+    path: ui/build
+permissions:
+  content:
+    styles:
+      - unsafe-inline
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+app:
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/cd14c92e-3d9d-4dce-9e8b-6f204821e254

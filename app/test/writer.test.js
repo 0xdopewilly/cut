@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { buildFacts, spanWords, tidy, phrase } from '../src/facts.js';
+import { buildFacts, spanWords, tidy, phrase, lowerFirst, sentenceCase } from '../src/facts.js';
 import { writeScripts, cleanLines } from '../src/writer.js';
 
 const person = (id, name, bot = false) => ({ id, name, bot });
@@ -47,6 +47,8 @@ test('a huge version is counted, not sampled, and duplicate titles collapse', ()
   const s = writeScripts(f);
   assert.match(s.team[1], /^9,493 work items/);
   assert.equal(s.team[4], 'Every one of them, tracked in Jira.');
+  assert.match(s.team[5], /the whole team made this/, 'a sample never claims to know every person');
+  assert.ok(!f.stats.some(([, l]) => /people|person/.test(l)), 'no head count from a sample');
   s.team.forEach((l) => assert.ok(!/undefined|null|NaN/.test(l), l));
   console.log(s.team);
 });
@@ -60,6 +62,12 @@ test('helpers', () => {
 });
 
 test('titles are shortened at natural breaks, never mid-phrase', () => {
+  assert.equal(lowerFirst('Salesforce connector patch'), 'Salesforce connector patch');
+  assert.equal(lowerFirst('Dark mode for the app'), 'dark mode for the app');
+  assert.equal(lowerFirst('Customer auth update'), 'customer auth update');
+  assert.equal(sentenceCase('Pay invoices with Apple Pay and Google Pay'), 'Pay invoices with Apple Pay and Google Pay');
+  assert.equal(sentenceCase('User Interface Revisions'), 'User interface revisions');
+  assert.equal(sentenceCase('Integrate With Salesforce API'), 'Integrate with Salesforce API');
   assert.equal(phrase('Cloud infrastructure upgrade for the regional data platform and the reporting warehouse'), 'Cloud infrastructure upgrade');
   assert.equal(phrase('Rebuild checkout on the new payments API (web)'), 'Rebuild checkout on the new payments API');
   assert.equal(phrase('Checkout v2 — move every merchant onto the new payments API and retire the old one'), 'Checkout v2');
@@ -67,6 +75,18 @@ test('titles are shortened at natural breaks, never mid-phrase', () => {
   for (const t of ['Allow admins to export the audit log as CSV from the settings page and by email', 'Make the onboarding checklist remember where a new user left off and resume it']) {
     const p = phrase(t); assert.ok(p.length <= 56 && !/\b(the|a|an|to|for|of|and|from|by)$/i.test(p), p);
   }
+});
+
+test('a finished but unreleased version never claims open bugs', () => {
+  const issues = [{ key: 'T-1', summary: 'Search loads 3x faster', type: 'Story', done: true, assignee: ada }, { key: 'T-2', summary: 'Crash on save', type: 'Bug', done: true, assignee: kemi }];
+  const f = buildFacts({ project: { id: '9', key: 'T', name: 'Tally' }, version: { id: '91', name: '2.4', released: false }, issues });
+  const s = writeScripts(f);
+  assert.equal(s.team[0], '2.4 is ready to ship.');
+  assert.ok(!s.team.join(' ').includes('to fix') && !s.team.join(' ').includes('Fixing'), s.team.join(' | '));
+  assert.ok(s.team.join(' ').includes('Fixed: crash on save'), 'a done bug reads as fixed');
+  assert.equal(s.board.at(-1), '2.4. Ready to ship.');
+  assert.ok(s.team.join(' ').includes('three times faster'), 'spoken numbers');
+  assert.equal(s.board[0], 'Tally has finished every item in 2.4.');
 });
 
 test('numbers on screen are real and never repeated', () => {

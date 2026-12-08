@@ -60,11 +60,37 @@ export function phrase(summary, max = 56) {
 const sentence = (s) => { s = s.replace(/…$/, ''); return /[.!?]$/.test(s) ? s : s + '.'; };
 // Title Case Summaries Read Badly Mid-Sentence: turn them into sentence case, keeping acronyms and brand-style words (iOS, API, PayPal)
 const keep = (w) => /^[A-Z0-9]{2,}s?$/.test(w) || /[a-z][A-Z]/.test(w) || /\d/.test(w);
-export const lowerFirst = (s) => { const w = s.split(' ')[0]; return /^[A-Z][a-z]/.test(w) && !/[A-Z]/.test(w.slice(1)) ? s[0].toLowerCase() + s.slice(1) : s; };
+// "plain" words: everyday words that are only capitalised by Title Case. Anything else (Salesforce, Apple Pay) keeps its capital
+const COMMON = new Set(('a an the and or of to in on for with by at from as is are be it its your our their this that all any every each more less no not '
+  + 'integrate migrate implement refactor handle investigate prevent display validate track cache retry notify ensure convert extend expose introduce rework bump '
+  + 'generate schedule archive restore merge split limit block hide reset review approve reject edit save open close fetch parse render rotate '
+  + 'add added adds allow allows app apps account accounts admin api audit auth authentication authorization auto automatic bank banks better big billing '
+  + 'blank bug bugs build button calendar cart change changed chart charter chat checkout clean client clients cloud comment comments compliance connector '
+  + 'create creates crash customer customers dark dashboard data database default delete deploy design desktop detect device devices disable document '
+  + 'documents download easier email emails enable enabled error errors export exports face fast faster feature features file files filter filters fingerprint '
+  + 'first fix fixed fixes flow form help identity image images improve improved improvement improvements infrastructure instant integration interface invite '
+  + 'invoice invoices issue issues last legal let lets light link links list load loads login logout make makes menu message messages migration mobile modal '
+  + 'mode move new next notification notifications offline old one onboarding optimize optimise order orders other page pages password patch pay payment '
+  + 'payments payout payouts permission permissions plan plans platform portal price pricing problem product profile project projects query quick quicker '
+  + 'rebuild recurring redesign reduce refresh release remove removed rename replace report reports request requests revisions role roles rollback screen '
+  + 'search security send server service services set setting settings share show shows sign single size sizes slow small smarter sort speed start stop '
+  + 'support sync table tablet tablets task tasks team teams template templates test tests theme themes ticket tickets two update updated updates upgrade '
+  + 'upload user users version view views voice web work').split(' '));
+const SMALL = new Set('a an the and or of to in on for with by at from as is are be it its into via vs per'.split(' '));
+const plainWord = (w) => { if (/^[A-Z][a-z]+-[a-z]/.test(w)) return true; const b = w.toLowerCase().replace(/[^a-z-]/g, '').split('-')[0]; return COMMON.has(b) || COMMON.has(b.replace(/s$/, '')) || /(ing|ed|ion|ment|ness|ity|ly|er|ance|ence|ure)s?$/.test(b); };
+export const lowerFirst = (s) => {
+  const w = s.split(' ')[0];
+  return /^[A-Z][a-z]/.test(w) && !/[A-Z]/.test(w.slice(1)) && plainWord(w) ? s[0].toLowerCase() + s.slice(1) : s;
+};
 export function sentenceCase(s) {
   const words = s.split(' '), caps = words.filter((w) => /^[A-Z]/.test(w)).length;
-  if (words.length < 2 || caps / words.length < .6) return s;
-  return words.map((w, i) => (keep(w) ? w : i === 0 ? w[0] + w.slice(1).toLowerCase() : w.toLowerCase())).join(' ');
+  // Title Case only if everyday words are capitalised too ("User Interface Revisions"), not when the capitals are names ("Pay with Apple Pay")
+  // a capitalised word right after a name ("Apple Pay", "Google Cloud") belongs to that name and keeps its capital
+  const capd = (w) => /^[A-Z][a-z]/.test(w);
+  const named = []; words.forEach((w, i) => { named[i] = i > 0 && capd(w) && !SMALL.has(w.toLowerCase()) && capd(words[i - 1]) && (named[i - 1] || !plainWord(words[i - 1])); });
+  const loose = (w, i) => i > 0 && capd(w) && !keep(w) && !named[i] && (SMALL.has(w.toLowerCase()) || plainWord(w));
+  if (words.length < 2 || caps / words.length < .6 || !words.some(loose)) return s;
+  return words.map((w, i) => (i === 0 ? (capd(w) && !keep(w) && plainWord(w) ? w[0] + w.slice(1).toLowerCase() : w) : loose(w, i) ? w.toLowerCase() : w)).join(' ');
 }
 const isBug = (it) => /bug|defect|incident|problem/i.test(it.type || '');
 const isEpic = (it) => /epic/i.test(it.type || '');
@@ -84,6 +110,7 @@ function weight(it, childCount) {
    counts: { total, bugs, done } from approximate counts (big versions are sampled, counts are not) */
 export function buildFacts({ project, version, issues, counts = {}, kind = 'release', siteUrl = '' }) {
   const total = counts.total ?? issues.length;
+  const sampled = counts.total != null && counts.total > issues.length; // people are known only from the sample
   const childCount = {}; for (const it of issues) if (it.parent) childCount[it.parent] = (childCount[it.parent] || 0) + 1;
 
   // distinct titles only: seeded and copied data often repeats a summary hundreds of times
@@ -112,7 +139,9 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   const span = spanWords(startIso, releaseIso || new Date().toISOString());
   const rough = !version.released;
   // for a shipped version, bugs means bugs fixed; for one in production, bugs in scope
-  const bugs = counts.bugs ?? issues.filter((i) => isBug(i) && (rough || i.done)).length;
+  const bugsFixed = counts.bugsDone ?? issues.filter((i) => isBug(i) && i.done).length;
+  const bugsOpen = counts.bugs != null ? Math.max(0, counts.bugs - bugsFixed) : issues.filter((i) => isBug(i) && !i.done).length;
+  const bugs = rough ? bugsFixed + bugsOpen : bugsFixed;
   const done = counts.done ?? issues.filter((i) => i.done).length;
   const days = startIso && releaseIso ? Math.max(1, Math.round((new Date(releaseIso) - new Date(startIso)) / 864e5)) : null;
   const weeks = days ? Math.max(1, Math.round(days / 7)) : null;
@@ -123,13 +152,13 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   const stories = issues.filter((i) => /story|feature|improvement/i.test(i.type || '')).length;
   const epics = issues.filter(isEpic).length;
   if (rough) {
-    add(total - done, 'to go', 'to go'); add(done, 'done', 'done'); add(bugs, 'bug to fix', 'bugs to fix');
-    add(epics, 'epic', 'epics'); add(people.length, 'person', 'people');
+    add(total - done, 'to go', 'to go'); add(done, 'done', 'done'); add(bugsOpen, 'bug to fix', 'bugs to fix'); add(bugsFixed, 'bug fixed', 'bugs fixed');
+    add(epics, 'epic', 'epics'); if (!sampled) add(people.length, 'person', 'people');
   } else {
-    add(bugs, 'bug fixed', 'bugs fixed');
+    add(bugsFixed, 'bug fixed', 'bugs fixed');
     if (counts.total == null) add(stories, 'story', 'stories'); // only when every item was read, not a sample
     if (days && days < 14) add(days, 'day', 'days'); else if (weeks) add(weeks, 'week', 'weeks');
-    add(people.length, 'person', 'people');
+    if (!sampled) add(people.length, 'person', 'people');
     if (done < total) add(done, 'done', 'done');
   }
   if (!stats.length) stats.push([total, total === 1 ? 'work item' : 'work items']);
@@ -138,10 +167,10 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   return {
     id: String(version.id), kind, projectId: String(project.id), projectKey: project.key, project: project.name,
     name: version.name, released: !!version.released, releaseIso, date: longDate(releaseIso) || 'this week', short: shortDate(releaseIso),
-    count: total, span, bugs, weeks,
+    count: total, span, bugs, bugsFixed, bugsOpen, weeks, sampled,
     done,
-    items: items.map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? (rough || !it.done ? 'Fix: ' : 'Fixed: ') + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
-    highlights: highlights.map((it) => ({ key: it.key, t: sentence(isBug(it) && !/^fix/i.test(it.summary) ? (rough ? 'Fixing: ' : 'Fixed: ') + lowerFirst(sentenceCase(phrase(it.summary, 48))) : sentenceCase(phrase(it.summary))) })),
+    items: items.map((it) => ({ key: it.key, t: tidy(isBug(it) && !/^fix/i.test(it.summary) ? (!it.done ? 'Fix: ' : 'Fixed: ') + it.summary : it.summary, 60), type: it.type, done: !!it.done, url: browse(it.key) })),
+    highlights: highlights.map((it) => ({ key: it.key, t: sentence(isBug(it) && !/^fix/i.test(it.summary) ? (!it.done ? 'Fixing: ' : 'Fixed: ') + lowerFirst(sentenceCase(phrase(it.summary, 48))) : sentenceCase(phrase(it.summary))) })),
     big: big ? { key: big.key, title: sentenceCase(phrase(big.summary)), card: tidy(big.summary, 30), status: big.status || (big.done ? 'Done' : ''), done: !!big.done, type: big.type } : null,
     stats,
     people: people.slice(0, 14).map((p) => p.first),
