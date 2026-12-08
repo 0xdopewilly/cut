@@ -80,6 +80,7 @@ html, body { height: auto; }
 body { overflow-x: hidden; overflow-y: auto; background: transparent; }
 .app { position: relative; min-height: 640px; background: var(--bg); transition: background .7s var(--glide); }
 .app.lightsDown { background: #09090b; }
+html.lightsDown, html.lightsDown body { background: #09090b; transition: background .7s var(--glide); }
 .app.bare { min-height: 0; background: transparent; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* ───────────── 1 · showtimes ───────────── */

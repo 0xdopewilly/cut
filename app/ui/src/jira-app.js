@@ -40,7 +40,8 @@ export async function jiraApp(root, ctx) {
   const films = {}; // versionId → film record
   const stale = (rec) => Date.now() - new Date(rec.updated).getTime() > 5 * 60e3;
   // what a viewer would notice: counts, people, highlights, the big one
-  const sig = (rec) => rec ? JSON.stringify([rec.facts.count, rec.facts.done, rec.facts.crew.length, rec.facts.stats, (rec.facts.highlights || []).map((h) => h.t), rec.facts.big && rec.facts.big.title, rec.scripts]) : '';
+  // what Jira says, not how Cut words it: work items (and whether they are done), people, the big one
+  const sig = (rec) => rec ? JSON.stringify([rec.facts.count, rec.facts.done, (rec.facts.crew || []).map((p) => p.first), (rec.facts.items || []).map((x) => x.key + (x.done ? '+' : '-')), rec.facts.big && rec.facts.big.key]) : '';
 
   let history = null;
   try { history = await view.createHistory(); } catch { history = null; }
@@ -48,7 +49,7 @@ export async function jiraApp(root, ctx) {
   function go(name) {
     screen = name;
     $$('.screen', app).forEach((s) => s.classList.toggle('on', s.dataset.screen === name));
-    app.classList.toggle('lightsDown', name === 'room');
+    app.classList.toggle('lightsDown', name === 'room'); document.documentElement.classList.toggle('lightsDown', name === 'room');
     requestAnimationFrame(() => $$(`[data-screen="${name}"] .seg, [data-screen="${name}"] .tabs`).forEach(segThumb));
     window.scrollTo(0, 0);
   }
