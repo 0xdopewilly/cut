@@ -124,7 +124,10 @@ export function buildFacts({ project, version, issues, counts = {}, kind = 'rele
   const rest = pool.filter((it) => it !== big);
   // features first, then fixes; chores and bot work only if there is nothing else to show
   const chore = (it) => (it.assignee && it.assignee.bot) || CHORE.test(it.summary || '');
-  const highlights = [...rest.filter((it) => !isBug(it) && !chore(it)), ...rest.filter((it) => isBug(it) && !chore(it)), ...rest.filter(chore)].slice(0, 3);
+  // the big one gets its own scene, so its own parts are not highlights too (unless there is nothing else)
+  const own = (it) => big && it.parent && it.parent === big.key;
+  const order = (xs) => [...xs.filter((it) => !isBug(it) && !chore(it)), ...xs.filter((it) => isBug(it) && !chore(it)), ...xs.filter(chore)];
+  const highlights = [...order(rest.filter((it) => !own(it))), ...order(rest.filter(own))].slice(0, 3);
   const all = [big, ...rest].filter(Boolean), items = all.slice(0, 6);
 
   // the people who made it: assignees, most work first; bots and integrations left out

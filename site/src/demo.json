@@ -1,0 +1,318 @@
+{
+ "facts": {
+  "id": "10102",
+  "kind": "release",
+  "projectId": "10190",
+  "projectKey": "TD",
+  "project": "Tally Dev",
+  "name": "2.4",
+  "released": true,
+  "releaseIso": "2026-12-15",
+  "date": "15 December",
+  "short": "15 Dec",
+  "count": 25,
+  "span": "five weeks",
+  "bugs": 6,
+  "bugsFixed": 6,
+  "bugsOpen": 0,
+  "weeks": 5,
+  "sampled": false,
+  "done": 25,
+  "items": [
+   {
+    "key": "TD-25",
+    "t": "Instant payouts to your bank",
+    "type": "Epic",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-26",
+    "t": "Payouts land in seconds for UK and EU banks",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-28",
+    "t": "Fraud checks before a first payout",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-30",
+    "t": "Pay invoices with Apple Pay and Google Pay",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-31",
+    "t": "Recurring invoices on a schedule",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-32",
+    "t": "Search across invoices loads 3x faster",
+    "type": "Story",
+    "done": true,
+    "url": null
+   }
+  ],
+  "list": [
+   {
+    "key": "TD-25",
+    "t": "Instant payouts to your bank",
+    "type": "Epic",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-26",
+    "t": "Payouts land in seconds for UK and EU banks",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-28",
+    "t": "Fraud checks before a first payout",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-30",
+    "t": "Pay invoices with Apple Pay and Google Pay",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-31",
+    "t": "Recurring invoices on a schedule",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-32",
+    "t": "Search across invoices loads 3x faster",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-27",
+    "t": "Payout status timeline in the app",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-33",
+    "t": "Dark mode for the mobile app",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-34",
+    "t": "Invoice reminders by email and text",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-35",
+    "t": "Team roles: viewer, editor and admin",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-36",
+    "t": "Snap receipts with your phone camera",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-37",
+    "t": "QuickBooks sync for paid invoices",
+    "type": "Story",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-40",
+    "t": "Fixed: Reminder emails sent twice after a retry",
+    "type": "Bug",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-29",
+    "t": "Ledger reconciliation for instant payouts",
+    "type": "Task",
+    "done": true,
+    "url": null
+   },
+   {
+    "key": "TD-38",
+    "t": "Multi-currency totals on the dashboard",
+    "type": "Story",
+    "done": true,
+    "url": null
+   }
+  ],
+  "highlights": [
+   {
+    "key": "TD-30",
+    "t": "Pay invoices with Apple Pay and Google Pay."
+   },
+   {
+    "key": "TD-31",
+    "t": "Recurring invoices on a schedule."
+   },
+   {
+    "key": "TD-32",
+    "t": "Search across invoices loads 3x faster."
+   }
+  ],
+  "big": {
+   "key": "TD-25",
+   "title": "Instant payouts to your bank",
+   "card": "Instant payouts to your bank",
+   "status": "Done",
+   "done": true,
+   "type": "Epic"
+  },
+  "stats": [
+   [
+    6,
+    "bugs fixed"
+   ],
+   [
+    13,
+    "stories"
+   ],
+   [
+    5,
+    "weeks"
+   ]
+  ],
+  "people": [
+   "Ada",
+   "Alana",
+   "Jennifer",
+   "Kevin",
+   "Max",
+   "Ryan",
+   "Cassi",
+   "Emma",
+   "Mitch"
+  ],
+  "crew": [
+   {
+    "id": "u7",
+    "name": "Ada Isadora",
+    "first": "Ada",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u1",
+    "name": "Alana Grant",
+    "first": "Alana",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u5",
+    "name": "Jennifer Evans",
+    "first": "Jennifer",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u2",
+    "name": "Kevin Campbell",
+    "first": "Kevin",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u3",
+    "name": "Max Taylor",
+    "first": "Max",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u4",
+    "name": "Ryan Lee",
+    "first": "Ryan",
+    "count": 3,
+    "avatar": null
+   },
+   {
+    "id": "u6",
+    "name": "Cassi Owens",
+    "first": "Cassi",
+    "count": 2,
+    "avatar": null
+   },
+   {
+    "id": "u8",
+    "name": "Emma Paris",
+    "first": "Emma",
+    "count": 2,
+    "avatar": null
+   },
+   {
+    "id": "u9",
+    "name": "Mitch Davis",
+    "first": "Mitch",
+    "count": 2,
+    "avatar": null
+   }
+  ],
+  "accent": "#a28dff",
+  "alt": "#ff5b1f",
+  "pbg": "#141218",
+  "pfg": "#f4efe6"
+ },
+ "scripts": {
+  "team": [
+   "Tally Dev shipped 2.4 on 15 December.",
+   "25 work items, over five weeks.",
+   "Pay invoices with Apple Pay and Google Pay. Recurring invoices on a schedule. And search across invoices loads three times faster.",
+   "And the big one: instant payouts to your bank.",
+   "Six bugs fixed, 13 stories, and five weeks of work.",
+   "Nine people made this. Thank you.",
+   "2.4. Out now."
+  ],
+  "customers": [
+   "2.4 is here.",
+   "25 improvements, in five weeks.",
+   "Pay invoices with Apple Pay and Google Pay, recurring invoices on a schedule, and search across invoices loads three times faster.",
+   "The biggest change: instant payouts to your bank.",
+   "Six fixes, so things just work.",
+   "Made by nine people who care.",
+   "2.4. Available today."
+  ],
+  "board": [
+   "Tally Dev delivered 2.4 on 15 December.",
+   "25 items shipped in five weeks.",
+   "Highlights: pay invoices with Apple Pay and Google Pay, recurring invoices on a schedule, and search across invoices loads three times faster.",
+   "Headline: instant payouts to your bank.",
+   "Six defects closed.",
+   "A team of nine.",
+   "2.4. Shipped."
+  ]
+ }
+}

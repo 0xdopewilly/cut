@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut · release films for Jira</title>
+<meta name="description" content="Press Release in Jira and Cut makes the film: narrated, scored and credited to the people who built it, premiered on a Confluence page. Rovo rewrites it for anyone.">
+<meta property="og:title" content="Cut · release films for Jira">
+<meta property="og:description" content="Every release deserves a premiere. Press Release in Jira; seconds later its film is playing in Confluence.">
+<meta property="og:image" content="https://cut-premiere.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://cut-premiere.vercel.app/">
+<meta name="twitter:image" content="https://cut-premiere.vercel.app/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/schibsted-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="logo" href="#" aria-label="Cut, back to the top"><svg viewBox="0 0 22 18" fill="none"><path d="M9.6 1.5H3A1.5 1.5 0 0 0 1.5 3v12A1.5 1.5 0 0 0 3 16.5h3.9M14.4 1.5H19A1.5 1.5 0 0 1 20.5 3v12a1.5 1.5 0 0 1-1.5 1.5h-7.9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Cut</a>
+  <nav class="pill"><a href="#how">How it works</a><a href="#wall">Premieres</a><a href="#admit">Get Cut</a></nav>
+  <div class="right"><button class="sound" id="sound" aria-pressed="false" aria-label="Sound"><span class="bars"><i></i><i></i><i></i><i></i></span><span id="soundLabel">Sound off</span></button><a class="cta" data-install href="#admit">Add to Jira</a></div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="stage" id="stage">
+    <div class="camera" id="camera">
+      <canvas id="world" aria-hidden="true"></canvas>
+      <div class="rig" id="rig">
+        <div class="legs"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><g stroke="#191816" fill="none" stroke-width="2.2"><path d="M18 0v60M96 0v60M204 0v60M282 0v60"/><path d="M18 22h264M18 44h264"/><path d="M18 0 96 22M96 0 18 22M18 22 96 44M96 22 18 44M204 0 282 22M282 0 204 22M204 22 282 44M282 22 204 44" stroke-width="1.2"/></g><rect x="0" y="0" width="300" height="3" fill="#191816"/></svg></div>
+        <div class="screen" id="screen"><canvas id="film" width="1344" height="640"></canvas><div class="glare"></div></div>
+      </div>
+    </div>
+
+    <div class="copy" id="copy">
+      <h1><span class="line l1"><span>Every release</span></span><span class="line l2"><span>deserves a premiere.</span></span></h1>
+      <p class="rise">Press Release in Jira. Seconds later, its film is playing in Confluence: narrated, scored, and credited to the people who built it.</p>
+      <div class="row rise"><a class="cta big" data-install href="#admit">Add to Jira</a><button class="link" id="watch">Watch tonight's premiere, with sound <svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg></button></div>
+    </div>
+
+    <aside class="tonight rise" id="tonight">
+      <div class="top"><span>Tonight at the drive-in</span><span class="live"><i></i><span id="liveLabel">Doors open</span></span></div>
+      <div class="title"><div class="poster"><canvas id="poster" width="248" height="160"></canvas></div><div><div class="name" id="tnName"></div><div class="meta" id="tnMeta"></div></div></div>
+      <div class="arc"><svg viewBox="0 0 268 54" preserveAspectRatio="none"><path d="M4 52 Q134 -26 264 52" fill="none" stroke="rgba(18,17,16,.16)" stroke-width="1.5" stroke-dasharray="3 4"/><path id="arcDone" d="M4 52 Q134 -26 264 52" fill="none" stroke="#ff5b1f" stroke-width="2" stroke-linecap="round"/><line x1="0" y1="52" x2="268" y2="52" stroke="rgba(18,17,16,.16)"/><circle id="sun" r="6" fill="#ff5b1f"/></svg></div>
+      <div class="times"><span>Sunset <b>19:12</b></span><span id="clock">19:04</span><span>Showtime <b>19:42</b></span></div>
+    </aside>
+
+    <div class="cue" id="cue"><i></i>Scroll as the sun goes down</div>
+
+    <canvas id="full" aria-hidden="true"></canvas>
+    <div class="chrome" id="chrome">
+      <div class="caption" id="caption"><span></span></div>
+      <div class="strip" id="strip"></div>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="pin">
+    <div class="steps" id="steps">
+      <div class="kick">How a premiere happens</div>
+      <div class="step"><span class="bar"></span><h3>You press Release.</h3><p>Cut listens to your Jira project. The moment a version ships, it gathers every work item, person and number behind it. Nothing to set up per release.</p></div>
+      <div class="step"><span class="bar"></span><h3>Cut writes it. Rovo retells it.</h3><p>Seven lines, one per scene, written from what is really in Jira. Ask the Cut Director agent in Rovo to retell it for your customers or your board.</p></div>
+      <div class="step"><span class="bar"></span><h3>It premieres in Confluence.</h3><p>A page appears in your space with the film, the credits and every work item linked back to Jira. Need it elsewhere? Download it as an MP4.</p></div>
+    </div>
+    <div class="space"><div class="rigs" id="rigs">
+      <div class="plane pj" id="pj">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span>Jira · Tally Dev · Releases · <b>2.4</b></div>
+        <div class="in">
+          <h4>2.4 <span class="loz" id="loz">Unreleased</span></h4>
+          <div class="prog"><i></i></div>
+          <div class="stats"><span><b>25</b> work items</span><span><b>25</b> done</span><span><b>9</b> people</span><span>Due <b>15 Dec</b></span></div>
+          <ul>
+            <li><i class="epic"></i><em>TD-25</em><span>Instant payouts to your bank</span><span>DONE</span></li>
+            <li><i class="story"></i><em>TD-30</em><span>Pay invoices with Apple Pay and Google Pay</span><span>DONE</span></li>
+            <li><i class="story"></i><em>TD-31</em><span>Recurring invoices on a schedule</span><span>DONE</span></li>
+            <li><i class="story"></i><em>TD-32</em><span>Search across invoices loads 3x faster</span><span>DONE</span></li>
+            <li><i class="bug"></i><em>TD-42</em><span>Payouts stuck on pending over weekends</span><span>DONE</span></li>
+          </ul>
+        </div>
+        <div class="rel" id="rel">Release</div>
+        <svg class="cursor" id="cur" viewBox="0 0 18 22"><path d="M1 1l15 9-7 1.5-3.5 7z" fill="#121110" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <div class="toast" id="toast"><canvas width="92" height="52"></canvas><div><b>Cut made 2.4's film</b><small>Premiered in Tally Releases</small></div></div>
+      </div>
+      <div class="plane rv" id="rv">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span>Rovo · <b>Cut Director</b></div>
+        <div class="in">
+          <div class="ask">Retell 2.4 for our customers, and save it to the film.</div>
+          <div class="head"><span class="orb"></span>Cut Director</div>
+          <div class="note">From 25 work items and 9 people in Jira. Lines for customers:</div>
+          <ol id="script"></ol>
+          <div class="act"><span class="go">Save film script</span><span>Cancel</span></div>
+        </div>
+      </div>
+      <div class="plane cf" id="cf">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span>Confluence · Tally Releases</div>
+        <div class="in">
+          <div class="crumb">Tally Releases</div>
+          <h4>Tally Dev 2.4 · the film</h4>
+          <div class="by">By Cut · 15 Dec · for the customers</div>
+          <div class="mac"><div class="player"><canvas id="cfFilm" width="640" height="360"></canvas></div><div class="mbar"><b>Tally Dev 2.4</b><span class="adm"><small>ADMIT ONE</small><b>15 Dec</b></span></div></div>
+          <div class="side"><b>What shipped</b><div class="row"><em>TD-25</em>Instant payouts to your bank</div><div class="row"><em>TD-30</em>Apple Pay and Google Pay</div><div class="row"><em>TD-31</em>Recurring invoices</div><b>Made by</b><div class="faces" id="faces"></div></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="wall" id="wall">
+  <div class="pin">
+    <header><h2>Every release gets one.<br><span class="soft">Here's what played this month.</span></h2><p>A film for every version you ship, kept on its page in Confluence. Turn the wall. Each one was made the moment someone pressed Release, and nobody wrote release notes.</p></header>
+    <div class="ring"><div class="track" id="track"></div><div class="floor"></div></div>
+  </div>
+</section>
+
+<section class="admit" id="admit">
+  <div class="grid">
+    <div>
+      <h2>Admit everyone.<br><span class="soft">Sales, support, the board, your mum.</span></h2>
+      <p>Cut is free. Add it to Jira, release your next version, and send the link to everybody who should have been in the room.</p>
+      <div class="hint"><svg width="22" height="14" viewBox="0 0 22 14"><path d="M1 7h18M14 2l5 5-5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Tear off the stub to add Cut to Jira</div>
+    </div>
+    <div class="ticket" id="ticket">
+      <div class="body">
+        <div><small>Now showing · Tally Dev</small><div class="big">2.4</div><div class="sub">25 work items · 9 people · 5 weeks</div></div>
+        <div class="meta"><div>Runtime<b id="tkRun">0:34</b></div><div>Script<b>Cut + Rovo</b></div><div><span class="dot"></span>Premiere<b>Confluence</b></div></div>
+        <span class="foil" aria-hidden="true"></span>
+      </div>
+      <a class="stub" id="stub" data-install href="#admit"><small>Admit</small><b>Every<br>one</b><span class="go">Add to Jira →</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot">
+    <div><a class="logo" href="#"><svg viewBox="0 0 22 18" fill="none" width="22" height="18"><path d="M9.6 1.5H3A1.5 1.5 0 0 0 1.5 3v12A1.5 1.5 0 0 0 3 16.5h3.9M14.4 1.5H19A1.5 1.5 0 0 1 20.5 3v12a1.5 1.5 0 0 1-1.5 1.5h-7.9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Cut</a><p style="margin-top:14px;max-width:320px;line-height:1.5">Release films for Jira, premiered in Confluence, retold by Rovo. Built on Atlassian Forge for Codegeist 2026.</p></div>
+    <div><h5>Product</h5><a href="#how">How it works</a><a href="#wall">Premieres</a><a href="#admit">Get Cut</a></div>
+    <div><h5>Inside</h5><a href="#how">Jira release trigger</a><a href="#how">Rovo agent: Cut Director</a><a href="#how">Confluence premiere pages</a></div>
+  </div>
+  <canvas id="giant" width="2480" height="600" aria-hidden="true"></canvas>
+  <div class="fine"><span>© 2026 Cut</span><a href="#" id="toTop">Back to the drive-in ↑</a></div>
+</footer>
+
+<div class="screening" id="screening" role="dialog" aria-modal="true" aria-label="Tonight's premiere" hidden>
+  <div class="scrim" data-close></div>
+  <div class="hall">
+    <div class="amb"><canvas id="shAmb" width="40" height="22"></canvas></div>
+    <div class="sframe"><canvas id="shFilm" width="1280" height="720"></canvas><div class="sgloss"></div><div class="scap"><span id="shCap"></span></div></div>
+    <div class="sbar">
+      <button class="sbtn" id="shPlay" aria-label="Play or pause"></button>
+      <div class="sseg" id="shAud"><button data-a="team" class="on">For the team</button><button data-a="customers">For customers</button><button data-a="board">For the board</button></div>
+      <span class="stime" id="shTime">0:00</span>
+      <button class="sx" data-close aria-label="Close">Close</button>
+    </div>
+    <p class="snote">The same film Cut makes inside Jira: drawn live in your browser, read by your browser's English voice.</p>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
