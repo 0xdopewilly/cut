@@ -151,8 +151,9 @@ export async function onRelease(event) {
   const projectId = String(v.projectId), settings = await getSettings(projectId);
   const rec = await build('app', String(v.id), await getFilm(projectId, String(v.id)), settings);
   rec.made = 'auto'; await putFilm(rec);
+  console.log(`release ${v.name} (${v.id}): film made, ${rec.facts.count} work items`);
   if (settings.auto && settings.spaceId) {
-    try { await doPremiere(rec, settings.audience); }
+    try { const pg = await doPremiere(rec, settings.audience); console.log(`release ${v.name}: premiered on page ${pg && pg.premiere && pg.premiere.pageId}`); }
     catch (e) { console.error('auto-premiere failed', e.message); }
   }
 }
