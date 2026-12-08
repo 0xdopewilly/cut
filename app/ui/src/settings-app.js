@@ -24,7 +24,7 @@ export async function settingsApp(root, ctx) {
   catch (e) { $('#sp .set').innerHTML = `<b>Cut could not load its settings</b><p class="muted">${esc(e.message)}</p>`; return; }
   let s = r.settings; const admin = r.admin, spaces = r.spaces;
   const dis = admin ? '' : 'disabled';
-  const spaceName = () => (spaces.find((x) => x.id === s.spaceId) || {}).name || s.spaceName || 'Confluence';
+  const spaceName = () => (spaces.find((x) => x.id === s.spaceId) || {}).name || s.spaceName || 'choose a space';
 
   $('#sp').innerHTML = `
     <header class="phead rise" style="--i:0"><div><div class="crumbs">${esc(project.key)}<span>/</span>Project settings</div><h1 class="pt">Cut</h1></div>

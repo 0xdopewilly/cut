@@ -32,8 +32,9 @@ async function build(who, versionId, prev, settings) {
   };
 }
 
-async function film(who, projectId, versionId, { refresh = false } = {}) {
+async function film(who, projectId, versionId, { refresh = false, fast = false } = {}) {
   const prev = await getFilm(projectId, versionId);
+  if (prev && fast) return prev; // the saved cut, at once; the page refreshes it in the background
   if (prev && !refresh && Date.now() - new Date(prev.updated).getTime() < FRESH_MS) return prev;
   const rec = await build(who, versionId, prev, await getSettings(projectId));
   if (rec.facts.projectId !== String(projectId)) throw new Error('That version belongs to another project.');
@@ -69,7 +70,7 @@ async function filmsOf(projectId) {
 }
 
 const summary = (rec) => rec && ({
-  count: rec.facts.count, people: rec.facts.crew.length, accent: rec.facts.accent, alt: rec.facts.alt, pbg: rec.facts.pbg, pfg: rec.facts.pfg,
+  count: rec.facts.count, done: rec.facts.done, people: rec.facts.crew.length, accent: rec.facts.accent, alt: rec.facts.alt, pbg: rec.facts.pbg, pfg: rec.facts.pfg,
   premiere: rec.premiere, audience: rec.audience, written: rec.written, made: rec.made, updated: rec.updated,
 });
 
@@ -79,11 +80,14 @@ async function showtimes(projectId) {
   const released = vs.filter((v) => v.released).sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '') || Number(b.id) - Number(a.id)).slice(0, 12);
   const upcoming = vs.filter((v) => !v.released).sort((a, b) => (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999')).slice(0, 6);
   // counts for versions that have no film yet, so their posters are honest too
-  const need = [...released.slice(0, 8), ...upcoming.slice(0, 4)].filter((v) => !films[v.id]);
+  // (versions in production always get fresh counts: their progress moves every day)
+  const need = [...released.slice(0, 8).filter((v) => !films[v.id]), ...upcoming.slice(0, 4)];
   const counted = await Promise.all(need.map(async (v) => [v.id, await jira.counts('user', v)]));
   const counts = Object.fromEntries(counted);
   const shape = (v) => ({ ...v, film: summary(films[v.id]), counts: counts[v.id] || null });
-  return { project, released: released.map(shape), upcoming: upcoming.map(shape), settings };
+  // the latest film comes whole, so the page can play it without a second trip
+  const hero = released[0] ? films[released[0].id] || null : null;
+  return { project, released: released.map(shape), upcoming: upcoming.map(shape), settings, hero };
 }
 
 /* ---------- UI resolver ---------- */
@@ -102,7 +106,7 @@ const wrap = (fn) => async (req) => {
 };
 
 resolver.define('showtimes', wrap(async (req) => showtimes(projectOf(req))));
-resolver.define('film', wrap(async (req) => film('user', projectOf(req), String(req.payload.versionId), { refresh: !!req.payload.refresh })));
+resolver.define('film', wrap(async (req) => film('user', projectOf(req), String(req.payload.versionId), { refresh: !!req.payload.refresh, fast: !!req.payload.fast })));
 resolver.define('saveScript', wrap(async (req) => {
   const { versionId, audience, lines } = req.payload, rec = await film('user', projectOf(req), String(versionId));
   if (!AUDIENCES.includes(audience)) throw new Error('Unknown audience.');

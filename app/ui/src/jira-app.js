@@ -38,6 +38,9 @@ export async function jiraApp(root, ctx) {
   const app = $('#app');
   let screen = 'showtimes', data = null, heroStop = null, room = null;
   const films = {}; // versionId → film record
+  const stale = (rec) => Date.now() - new Date(rec.updated).getTime() > 5 * 60e3;
+  // what a viewer would notice: counts, people, highlights, the big one
+  const sig = (rec) => rec ? JSON.stringify([rec.facts.count, rec.facts.done, rec.facts.crew.length, rec.facts.stats, (rec.facts.highlights || []).map((h) => h.t), rec.facts.big && rec.facts.big.title, rec.scripts]) : '';
 
   let history = null;
   try { history = await view.createHistory(); } catch { history = null; }
@@ -56,6 +59,7 @@ export async function jiraApp(root, ctx) {
     st.innerHTML = skeleton();
     try { data = await call('showtimes'); }
     catch (e) { st.innerHTML = errorCard(e.message); return; }
+    if (data.hero) films[data.hero.facts.id] = data.hero;
     renderShowtimes();
   }
 
@@ -91,7 +95,7 @@ export async function jiraApp(root, ctx) {
     // coming soon
     const soon = $('#soon');
     if (soon) data.upcoming.slice(0, 4).forEach((v) => {
-      const c = cutOf(v), total = (v.counts && v.counts.total) || (v.film && v.film.count) || 0, done = (v.counts && v.counts.done) || 0, p = total ? done / total : 0;
+      const c = cutOf(v), total = (v.counts && v.counts.total) ?? (v.film && v.film.count) ?? 0, done = (v.counts && v.counts.done) ?? (v.film && v.film.done) ?? 0, p = total ? Math.min(1, done / total) : 0;
       const days = v.releaseDate ? Math.round((new Date(v.releaseDate + 'T12:00:00Z') - Date.now()) / 864e5) : null;
       const ang = Math.PI * (1 - p), sx = 48 + 40 * Math.cos(ang), sy = 40 - 34 * Math.sin(ang);
       const el = document.createElement('article'); el.className = 'card soonCard';
@@ -127,9 +131,18 @@ export async function jiraApp(root, ctx) {
         <button class="bigplay" data-room="${v.id}" data-autoplay aria-label="Watch ${esc(v.name)}">${icon('play')}</button><span class="tc num" id="heroTc"></span></div>
         <div class="heroCopy" id="heroCopy"><div class="eyebrow"><span class="live"></span>Latest release</div><h2>${esc(data.project.name)} ${esc(v.name)}</h2>
           <div class="meta"><span>${icon('cal')}Released ${esc(shortDate(v.releaseDate) || 'recently')}</span></div><div class="quote shim">Making its film…<cite>&nbsp;</cite></div></div></article></div>`;
-    let rec;
-    try { rec = films[v.id] = await call('film', { versionId: v.id }); }
-    catch (e) { $('#heroCopy .quote').outerHTML = `<div class="quote">${esc(e.message)}</div>`; return; }
+    let rec = films[v.id];
+    if (!rec) {
+      try { rec = films[v.id] = await call('film', { versionId: v.id }); }
+      catch (e) { $('#heroCopy .quote').outerHTML = `<div class="quote">${esc(e.message)}</div>`; return; }
+    } else if (stale(rec)) {
+      call('film', { versionId: v.id }).then((fresh) => { const was = films[v.id]; films[v.id] = fresh; if (screen === 'showtimes' && sig(was) !== sig(fresh)) heroFill(v, fresh); }).catch(() => {});
+    }
+    heroFill(v, rec);
+  }
+
+  function heroFill(v, rec) {
+    if (!$('#heroCopy')) return;
     const f = rec.facts, lines = rec.scripts[rec.audience], film = make(f, rec.look, fitScenes(lines, rec.narrator));
     $('#heroTc').textContent = fmt(film.len);
     $('#heroCopy').innerHTML = `<div class="eyebrow"><span class="live"></span>${rec.premiere ? 'Latest premiere' : 'Latest release'}</div>
@@ -157,11 +170,21 @@ export async function jiraApp(root, ctx) {
     const rm = $('#rm');
     if (room) { room.destroy(); room = null; }
     rm.innerHTML = `<div class="roomTop"><button class="back" data-act="back">${icon('back')}Showtimes</button><div class="rtTitle"><b>Loading the film…</b><span>&nbsp;</span></div></div><div class="player load"><div class="spin"></div></div>`;
-    let rec;
-    try { rec = films[versionId] = await call('film', { versionId }); }
-    catch (e) { rm.innerHTML = `<div class="roomTop"><button class="back" data-act="back">${icon('back')}Showtimes</button></div>` + errorCard(e.message, true); return; }
+    let rec = films[versionId];
+    if (!rec) {
+      try { rec = films[versionId] = await call('film', { versionId, fast: true }); }
+      catch (e) { rm.innerHTML = `<div class="roomTop"><button class="back" data-act="back">${icon('back')}Showtimes</button></div>` + errorCard(e.message, true); return; }
+    }
     room = buildRoom(rm, rec);
     if (autoplay) setTimeout(() => room.play(), 450);
+    if (stale(rec)) {
+      const mine = room;
+      call('film', { versionId }).then((fresh) => {
+        const was = films[versionId]; films[versionId] = fresh;
+        if (room !== mine || sig(was) === sig(fresh)) return;
+        toast('Jira has moved on since this cut.', { label: 'Recut', run: () => openRoom(versionId, { push: false }) });
+      }).catch(() => {});
+    }
   }
 
   function buildRoom(rm, rec) {
@@ -179,7 +202,7 @@ export async function jiraApp(root, ctx) {
           <div class="player ui" id="player">
             <canvas id="roomFilm" width="1280" height="720"></canvas><div class="gloss"></div>
             <div class="capt"><span id="capt"></span></div>
-            <div class="idle"><button class="bigplay" id="bigPlay" aria-label="Play">${icon('play')}</button><span>Play with voice · <span class="num" id="lenLbl"></span></span></div>
+            <div class="idle"><button class="bigplay" id="bigPlay" aria-label="Play">${icon('play')}</button><span>Play with sound · <span class="num" id="lenLbl"></span></span></div>
             <div class="ctrl">
               <button class="ib" id="pp" aria-label="Play or pause">${icon('play')}</button>
               <span class="time num" id="tlbl"></span>

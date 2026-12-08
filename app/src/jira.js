@@ -94,7 +94,9 @@ function shapeIssue(it) {
 // can the current user administer this project? (settings are for project admins)
 export async function canAdmin(projectId) {
   try {
-    const r = await jira('user', route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS`);
-    return !!(r.permissions && r.permissions.ADMINISTER_PROJECTS && r.permissions.ADMINISTER_PROJECTS.havePermission);
+    // project admins, and Jira admins (who can open every project's settings)
+    const r = await jira('user', route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS,ADMINISTER`);
+    const has = (k) => !!(r.permissions && r.permissions[k] && r.permissions[k].havePermission);
+    return has('ADMINISTER_PROJECTS') || has('ADMINISTER');
   } catch { return false; }
 }

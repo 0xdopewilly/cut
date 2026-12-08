@@ -183,10 +183,11 @@ html[data-color-mode="dark"] .amb canvas { opacity: .5; }
 .stage .amb { inset: -8% -6% -4%; } .stage .amb canvas { opacity: .62; filter: blur(70px) saturate(1.6); }
 .player { position: relative; z-index: 1; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 0 0 1px rgba(0, 0, 0, .8), 0 40px 80px -30px rgba(0, 0, 0, .9); }
 .player canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.player .idle { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: radial-gradient(70% 70% at 50% 50%, rgba(0, 0, 0, .1), rgba(0, 0, 0, .45)); transition: opacity .6s var(--glide); }
+.player .idle { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: radial-gradient(70% 70% at 50% 50%, rgba(0, 0, 0, .28), rgba(0, 0, 0, .55)); transition: opacity .6s var(--glide); }
 .player .idle .bigplay { position: relative; left: auto; top: auto; margin: 0; width: 92px; height: 92px; }
 .player .idle .bigplay svg { width: 30px; height: 30px; }
-.player .idle span { position: absolute; left: 0; right: 0; top: calc(50% + 66px); text-align: center; font-size: 13px; font-weight: 600; color: rgba(243, 238, 230, .8); text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.player .idle > span { position: absolute; left: 50%; top: calc(50% + 62px); transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: -.01em; color: #fff; background: rgba(10, 10, 11, .55); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12), 0 8px 24px rgba(0, 0, 0, .35); }
+.player .idle > span .num { color: rgba(255, 255, 255, .62); }
 .player.playing .idle, .player.leader .idle { opacity: 0; pointer-events: none; }
 .capt { position: absolute; z-index: 2; left: 0; right: 0; bottom: 64px; display: flex; justify-content: center; pointer-events: none; transition: bottom .5s var(--glide); }
 .player:not(.ui) .capt { bottom: 22px; }
@@ -245,8 +246,9 @@ html[data-color-mode="dark"] .amb canvas { opacity: .5; }
 @keyframes shim { to { background-position: -200% 0; } }
 .ln.typed p { animation: typeIn .7s var(--glide) both; animation-delay: calc(var(--k) * 70ms); }
 @keyframes typeIn { from { opacity: 0; transform: translateX(-6px); clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.railFoot { margin-top: auto; padding-top: 12px; display: flex; gap: 8px; align-items: center; }
-.railFoot .hint { font-size: 12px; color: var(--faint); }
+.railFoot { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.railFoot .btn { flex: none; }
+.railFoot .hint { flex-basis: 100%; font-size: 12px; color: var(--faint); }
 .pick { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 13px; background: rgba(255, 91, 31, .1); box-shadow: inset 0 0 0 1px rgba(255, 91, 31, .3); margin-bottom: 12px; }
 .pick .k { font-size: 11.5px; font-weight: 700; color: var(--signal); letter-spacing: .04em; } .pick b { display: block; font-size: 14px; } .pick .btn { margin-left: auto; }
 .scl { display: flex; flex-direction: column; gap: 6px; }
@@ -383,7 +385,8 @@ html[data-color-mode="dark"] .amb canvas { opacity: .5; }
 .voice[disabled], .look[disabled] { cursor: default; }
 .mplayer { border-radius: 0; box-shadow: none; aspect-ratio: 16 / 9; }
 .adm .admt { font-size: 12px; line-height: 1.25; }
-.macroWrap { margin: 18px 6px 28px; }
+.macroWrap { margin: 26px 24px 46px; }
+.macroWrap .amb { inset: 12% 7% 2%; } .macroWrap .amb canvas { opacity: .36; filter: blur(34px) saturate(1.5); }
 .macroEmpty { display: flex; gap: 12px; align-items: center; padding: 16px 18px; border-radius: 14px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
 .macroEmpty b { display: block; font-size: 14px; } .macroEmpty span { font-size: 13px; color: var(--muted); }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }

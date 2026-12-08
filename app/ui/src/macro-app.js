@@ -21,7 +21,7 @@ export function macroApp(root, ctx) {
     <div class="macro">
       <div class="filmBox player mplayer ui" id="player"><canvas class="film" id="macFilm" width="1280" height="720"></canvas><div class="gloss"></div>
         <div class="capt"><span id="macCapt"></span></div>
-        <div class="idle"><button class="bigplay" id="macPlay" aria-label="Play ${esc(f.name)}">${icon('play')}</button><span>Play with voice · <span class="num" id="lenLbl"></span></span></div>
+        <div class="idle"><button class="bigplay" id="macPlay" aria-label="Play ${esc(f.name)}">${icon('play')}</button><span>Play with sound · <span class="num" id="lenLbl"></span></span></div>
         <div class="ctrl">
           <button class="ib" id="pp" aria-label="Play or pause">${icon('play')}</button>
           <span class="time num" id="tlbl"></span>
