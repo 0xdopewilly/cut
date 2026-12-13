@@ -157,14 +157,7 @@ modules:
           required: false
           description: team, customers or board. Leave empty to use the film's current
             audience.
-  webtrigger:
-    - key: cut-dev-check
-      function: devCheck
-      response:
-        type: dynamic
   function:
-    - key: devCheck
-      handler: index.devCheck
     - key: resolver
       handler: index.handler
     - key: onRelease

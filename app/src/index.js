@@ -228,7 +228,3 @@ export async function premiereFilm(payload) {
     return { premiered: true, version: v.name, page: rec.premiere.url, audience: rec.premiere.audience };
   } catch (e) { return actionError(e); }
 }
-
-/* ---------- DEV ONLY (removed before production) ---------- */
-import { makeDevCheck } from './devcheck.js';
-export const devCheck = makeDevCheck({ build, getFilm, putFilm, getSettings, premiere, jiraVersionUrl });
