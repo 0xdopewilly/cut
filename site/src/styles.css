@@ -353,3 +353,5 @@ html.screeningOn { overflow: hidden; }
 .sound:not(.on) .bars i:nth-child(1) { height: 4px; } .sound:not(.on) .bars i:nth-child(2) { height: 8px; } .sound:not(.on) .bars i:nth-child(3) { height: 5px; } .sound:not(.on) .bars i:nth-child(4) { height: 10px; }
 
 .ticket { touch-action: pan-y; }
+
+.fine span a { color: inherit; margin-left: 18px; text-decoration: none; } .fine span a:hover { color: rgba(246, 239, 227, .8); }

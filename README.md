@@ -1,0 +1,67 @@
+# Cut
+
+**Every release deserves a premiere.** Press Release in Jira, and seconds later the version's film is playing on a Confluence page: narrated, scored, and credited to the people who built it. Ask Rovo to retell it for your customers or your board.
+
+Cut is a Forge app for Jira and Confluence, built for Codegeist 2026. It runs entirely on Atlassian: no servers of its own, no outside calls, no Forge LLMs. It is eligible for **Runs on Atlassian**.
+
+- **Install:** __INSTALL_LINK__
+- **Site:** https://cut-premiere.vercel.app (it plays the real film engine from this repo)
+- **Support:** [open an issue](https://github.com/0xdopewilly/cut/issues)
+
+## What it does
+
+**A film for every version.** Cut reads a Jira version (its work items, who did them, how long it took, what was big) and writes a short film from it. There are seven scenes: title, what shipped, highlights, the big one, the numbers, the credits, and out now. Each scene is one line of narration, and the scene holds until its line is spoken. The film is drawn live on a canvas, never recorded, so it always matches Jira.
+
+**Premieres in Confluence.** When a version is released, the release trigger makes the film and publishes a premiere page in the space you chose. The page holds the playable film, the credits, and every shipped work item linked back to Jira. You can also premiere any version by hand from its screening room.
+
+**Cut Director, a Rovo agent.** Ask it to "rewrite our latest release film for customers" or "make a board version". It reads the release facts through Cut's actions, writes seven new lines, and saves them to the film only after you confirm. It can premiere the film too.
+
+**Everything else:**
+- **Showtimes**, a project page in Jira with the latest premiere, upcoming versions as rough cuts with their progress, and a back catalogue.
+- **The screening room**, with sound. Switch the audience (team, customers, board), the narrator (Wren, Ellis, Juno) and the look (Premiere, Daylight, Noir).
+- **Download MP4**: 1080p H.264 with AAC, the score and burned-in captions, rendered in the browser.
+- **Project settings**: the premiere space, the audience, auto-premiere on release, and the narrator, score and look.
+- **Honest numbers.** When a version is too big to read in full, Cut samples it and says so, and drops head counts it can't stand behind. A rough cut counts open and fixed bugs separately.
+
+## Try it (for judges)
+
+1. Install Cut on your site with the link above. Jira is required; also add Confluence so Cut can premiere.
+2. Open any Jira project that has versions, then open the **Cut** tab in the project's navigation. Released versions get a film straight away; unreleased ones show as rough cuts.
+3. Press **Watch with sound** on the latest premiere, with sound on.
+4. To premiere: open **Settings** in the Cut tab (or Project settings → Cut), choose a Confluence space, and turn on **Auto-premiere**. Release a version in Jira, and its page appears in that space within a few seconds. Or open a released version's screening room and press **Premiere in Confluence**.
+5. Rovo: open Rovo chat, choose **Cut Director**, and try "Rewrite our latest release film for customers".
+
+The narration uses your browser's built-in English voices. Chrome and Edge sound best.
+
+## How it's built
+
+```
+app/                     the Forge app
+  manifest.yml           jira:projectPage, jira:projectSettingsPage, macro, trigger (version released),
+                         rovo:agent + 4 actions
+  src/index.js           resolvers, the release trigger, the Rovo actions
+  src/jira.js            versions, work items, counts (sampled when a version is huge)
+  src/facts.js           Jira data → film facts: highlights, the big one, stats, credits
+  src/writer.js          facts → seven narration lines for team, customers or board
+  src/confluence.js      the premiere page (ADF with the film macro, credits, linked items)
+  ui/src/film-engine.js  the film: seven scenes drawn on canvas, three looks, posters
+  ui/src/player.js       narration-led playback: scenes wait for their line
+  ui/src/narrator.js     Web Speech voices, picked and timed per narrator
+  ui/src/audio.js        the score, made live with Web Audio (and offline for export)
+  ui/src/export.js       MP4: WebCodecs + mp4-muxer, in the browser
+site/                    the marketing site (static, built with esbuild from the app's own modules)
+docs/forge-notes.md      platform research notes, with sources
+```
+
+Data stays in the app's Forge storage on your site. The [privacy policy](https://cut-premiere.vercel.app/privacy) lists exactly what is read and kept.
+
+## Develop
+
+```sh
+cd app
+npm install
+npm test            # facts + writer tests
+npm run build       # bundles the Custom UI
+forge deploy
+forge install       # Jira first, then: forge install -p confluence
+```

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Cut</title>
+<meta name="description" content="What Cut reads, what it keeps, and where it lives: inside your Atlassian site, on Atlassian Forge.">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/schibsted-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><svg viewBox="0 0 22 18" fill="none"><path d="M9.6 1.5H3A1.5 1.5 0 0 0 1.5 3v12A1.5 1.5 0 0 0 3 16.5h3.9M14.4 1.5H19A1.5 1.5 0 0 1 20.5 3v12a1.5 1.5 0 0 1-1.5 1.5h-7.9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Cut</a>
+  <nav><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav>
+</header>
+
+<h1>Privacy</h1>
+<p class="stamp">Last updated 13 December 2026</p>
+
+<p class="lede">Cut runs entirely on Atlassian Forge, inside the Atlassian site you install it on. It has no servers of its own, sends nothing to outside services, and has no analytics or tracking.</p>
+
+<h2>What Cut reads</h2>
+<p>With the permissions you grant when you install it, Cut reads from Jira:</p>
+<ul>
+  <li>the project's name and its versions (names, dates, released or not);</li>
+  <li>the work items in a version: key, title, type, status, priority, dates, and the parent they belong to;</li>
+  <li>the assignee of each work item: their Atlassian account ID, display name and avatar.</li>
+</ul>
+<p>In Confluence it reads the list of spaces, so you can choose where premieres go, and the pages it made itself.</p>
+
+<h2>What Cut keeps</h2>
+<p>For each film, Cut keeps one record in the app's own Forge storage, which Atlassian hosts with your site's data:</p>
+<ul>
+  <li>the release facts the film is drawn from: counts, dates, up to 15 work item titles, and the highlights;</li>
+  <li>the credits: the account ID, display name and avatar link of each person who worked on the release;</li>
+  <li>the narration script, and any version of it you or Rovo saved;</li>
+  <li>the premiere page's ID and link, and the project's settings (space, audience, voice, look, auto-premiere).</li>
+</ul>
+<p>The record is kept so the film can be watched again without rebuilding it, and is rebuilt from Jira when you recut it.</p>
+
+<h2>What Cut writes</h2>
+<p>When you premiere a film, or when auto-premiere is on and a version is released, Cut creates or updates one page in the Confluence space you chose. The page holds the film, its credits and links back to the work items in Jira. It is an ordinary Confluence page: your space's permissions apply, and you can edit or delete it.</p>
+
+<h2>Rovo</h2>
+<p>If you ask the Cut Director agent to retell a film, Cut gives Rovo the release facts (work item titles, counts, dates and the first names in the credits) so it can write from them. Rovo is part of your Atlassian site and runs under Atlassian's terms.</p>
+
+<h2>In your browser</h2>
+<p>The film is drawn and scored in your browser. A downloaded MP4 is made in your browser too and goes straight to your computer; it is never uploaded anywhere.</p>
+<p>The narration is spoken by your browser's own speech voices. Some browsers offer voices that are online services run by the browser's maker (for example, the "Google" voices in Chrome); when one of those is used, the browser sends the narration text to that service to be spoken. Cut prefers the best-sounding voice your browser has, which can be an online one.</p>
+
+<h2>Deleting data</h2>
+<p>Deleting a premiere page in Confluence removes the page. Uninstalling Cut from a site ends its access, and Atlassian removes the app's stored data under Forge's data retention rules. To have a person's details removed from stored films sooner, contact support below and we will delete them.</p>
+
+<h2>Changes</h2>
+<p>If what Cut reads, keeps or sends changes, this page changes first, with a new date at the top.</p>
+
+<div class="card">
+  <h2>Questions</h2>
+  <p>Open an issue at <a href="https://github.com/0xdopewilly/cut/issues">github.com/0xdopewilly/cut/issues</a>. Issues are public, so leave out anything private from your site. For anything that needs to stay private, say so in the issue and we will take it from there.</p>
+</div>
+
+<footer>Cut is an independent app built on Atlassian Forge. It is not made or endorsed by Atlassian.</footer>
+</body>
+</html>

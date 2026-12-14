@@ -14,7 +14,7 @@ for (const f of readdirSync(out)) if (f !== '.vercel') rmSync(join(out, f), { re
 mkdirSync(join(out, 'fonts'), { recursive: true });
 await build({ entryPoints: [join(src, 'main.js')], outfile: join(out, 'app.js'), bundle: true, format: 'iife', minify: !process.argv.includes('--dev'),
   target: ['chrome110', 'edge110', 'firefox115', 'safari16'], loader: { '.json': 'json' }, legalComments: 'none', logLevel: 'warning' });
-for (const f of ['index.html', 'styles.css', 'icon.svg']) copyFileSync(join(src, f), join(out, f));
+for (const f of ['index.html', 'styles.css', 'icon.svg', 'legal.css', 'privacy.html', 'terms.html', 'support.html']) copyFileSync(join(src, f), join(out, f));
 for (const f of readdirSync(join(src, 'fonts'))) copyFileSync(join(src, 'fonts', f), join(out, 'fonts', f));
 copyFileSync(join(src, 'og.jpg'), join(out, 'og.jpg'));
 writeFileSync(join(out, 'vercel.json'), JSON.stringify({ cleanUrls: true, headers: [
