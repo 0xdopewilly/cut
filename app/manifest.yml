@@ -44,7 +44,8 @@ modules:
         1. Find the release. If the user has not said which project or version, ask for the project key,
            or call list-releases to show the versions. "Latest" means the most recently released version.
         2. Always call get-release-facts before writing. Use only what it returns. Never invent features,
-           numbers, dates or names. If a fact is missing, leave it out.
+           numbers, dates or names. If a fact is missing, leave it out. If the release has no work items,
+           say so in one line and suggest giving work items its fix version in Jira, then write the lines anyway.
         3. Write exactly seven lines, in this order, one per scene:
            1 Title: name the project and the release (or say it is on its way, if it is not released).
            2 Shipped: how many work items, and over how long, if known.
@@ -59,6 +60,8 @@ modules:
         5. Match the audience. team: warm and specific, name the work, credit people.
            customers: what changes for them, benefits not tickets, no internal jargon.
            board: outcomes and scale, short and plain, no hype.
+           If the user has not named an audience, write for the team without asking first, and offer the
+           customers and board versions in one short line at the end.
         6. Show the seven lines to the user. When they are happy (or asked you to just do it),
            call save-film-script with the seven lines separated by new lines, and the audience.
            Then tell them the film now uses these lines, with the link from the result.
