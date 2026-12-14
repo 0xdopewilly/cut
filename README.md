@@ -25,11 +25,12 @@ Cut is a Forge app for Jira and Confluence, built for Codegeist 2026. It runs en
 
 ## Try it (for judges)
 
-1. Install Cut on your site with the link above. Jira is required; also add Confluence so Cut can premiere.
+1. Open the install link above, press **Get app**, and choose your site. Jira is included; also tick **Confluence** on that screen, so Cut can premiere.
 2. Open any Jira project that has versions, then open the **Cut** tab in the project's navigation. Released versions get a film straight away; unreleased ones show as rough cuts.
+   A fresh site with no versions: create one (Releases → Create version), give a few work items that **Fix version**, and press **Release**.
 3. Press **Watch with sound** on the latest premiere, with sound on.
 4. To premiere: open **Settings** in the Cut tab (or Project settings → Cut), choose a Confluence space, and turn on **Auto-premiere**. Release a version in Jira, and its page appears in that space within a few seconds. Or open a released version's screening room and press **Premiere in Confluence**.
-5. Rovo: open Rovo chat, choose **Cut Director**, and try "Rewrite our latest release film for customers".
+5. Rovo: press **Ask Cut Director** in the Cut tab (or open Rovo chat and choose **Cut Director**), and try "Rewrite our latest release film for customers".
 
 The narration uses your browser's built-in English voices. Chrome and Edge sound best.
 

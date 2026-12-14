@@ -114,8 +114,8 @@ export const CutFilm = (() => {
         });
         const n = num(c.count * ease.out(seg(s, .1, 2)));
         ctx.font = `600 ${size}px ${FONT}`; ctx.letterSpacing = `${-14 * size / 300}px`; ctx.fillStyle = fg; ctx.fillText(n, 72, 384); ctx.letterSpacing = '0px';
-        txt(ctx, `${c.count === 1 ? 'work item' : 'work items'} ${rough ? 'planned' : 'shipped'}`, 92, 474, 46, 500, fg, seg(s, .4, 1.2));
-        txt(ctx, c.span ? `over ${c.span}.` : rough ? 'and counting.' : isSprint ? 'in one sprint.' : 'in one release.', 92, 532, 46, 500, rgba(fg, .45), seg(s, .7, 1.5));
+        txt(ctx, !c.count ? 'work items tagged' : `${c.count === 1 ? 'work item' : 'work items'} ${rough ? 'planned' : 'shipped'}`, 92, 474, 46, 500, fg, seg(s, .4, 1.2));
+        txt(ctx, !c.count ? 'to it yet.' : c.span ? `over ${c.span}.` : rough ? 'and counting.' : isSprint ? 'in one sprint.' : 'in one release.', 92, 532, 46, 500, rgba(fg, .45), seg(s, .7, 1.5));
         const its = c.items || [], y0 = 360 - (its.length * 84 - 18) / 2;
         its.forEach((it, k) => {
           const p = ease.out(seg(s, .6 + k * .16, 1.4 + k * .16)); if (p <= 0) return;
@@ -133,9 +133,9 @@ export const CutFilm = (() => {
       // 3 · highlights
       (ctx, s, d, fg) => {
         const hs = c.highlights || [], n = hs.length;
-        txt(ctx, 'HIGHLIGHTS', 96, 150, 24, 600, rgba(fg, .5), seg(s, .05, .6), 1, 0, 6);
+        if (c.count) txt(ctx, 'HIGHLIGHTS', 96, 150, 24, 600, rgba(fg, .5), seg(s, .05, .6), 1, 0, 6);
         if (!n) {
-          const t = rough ? 'Work in progress.' : c.done >= c.count ? 'Every item, done.' : 'Item by item.';
+          const t = !c.count ? 'A quiet one, for now.' : rough ? 'Work in progress.' : c.done >= c.count ? 'Every item, done.' : 'Item by item.';
           txt(ctx, t, 88, 420, fit(ctx, t, 600, 1060, 120), 600, fg, seg(s, .3, 1.1), 0, 1, -3);
           return;
         }
@@ -163,8 +163,8 @@ export const CutFilm = (() => {
         const ink = L.dark, b = c.big;
         const g = ctx.createRadialGradient(990, 360, 20, 990, 360, 520); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        txt(ctx, b ? 'THE BIG ONE' : 'AND', 96, 156, 26, 600, rgba(ink, .6), seg(s, .1, .8), 1, 0, 6);
-        const title = b ? b.title.replace(/[.!?]$/, '') : 'Everything in between.';
+        txt(ctx, b ? 'THE BIG ONE' : !c.count ? 'NEXT, IN JIRA' : 'AND', 96, 156, 26, 600, rgba(ink, .6), seg(s, .1, .8), 1, 0, 6);
+        const title = b ? b.title.replace(/[.!?]$/, '') : !c.count ? 'Give work items this fix version.' : 'Everything in between.';
         const maxW = b ? 700 : 1080;
         let tb = fitBlock(ctx, title, 600, maxW, 150, 96, 2, -.02); if (!tb.ok) tb = fitBlock(ctx, title, 600, maxW, 94, 60, 3, -.02);
         const lh = tb.size * 1.02, top = 396 - (tb.lines.length * lh) / 2 + tb.size * .78;
@@ -193,6 +193,12 @@ export const CutFilm = (() => {
       },
       // 5 · numbers
       (ctx, s, d, fg) => {
+        if (!c.count) {
+          txt(ctx, 'THEN', 96, 150, 24, 600, rgba(fg, .5), seg(s, .05, .6), 1, 0, 6);
+          const t = 'Cut writes them into the film.';
+          txt(ctx, t, 88, 420, fit(ctx, t, 600, 1060, 110), 600, fg, seg(s, .3, 1.1), 0, 1, -3);
+          return;
+        }
         txt(ctx, 'BY THE NUMBERS', 96, 150, 24, 600, rgba(fg, .5), seg(s, .05, .6), 1, 0, 6);
         (c.stats || []).forEach(([n, label], k) => {
           const p = seg(s, .3 + k * .35, 1.2 + k * .35); if (p <= 0) return; const e = ease.out(p), x = 96 + k * 372, y = 250;

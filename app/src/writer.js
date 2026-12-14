@@ -40,6 +40,19 @@ export function writeScripts(f) {
     if (!f.done) return `Every one of them, tracked in Jira.`;
     return f.done < f.count ? `${cap(say(f.done))} of them done and dusted.` : `Every one of them, done.`;
   }
+  // no work items tagged to the version: say so plainly, and say how to fill the film (the same for every audience)
+  if (!f.count) {
+    const lines = [
+      rough ? `${f.name} is on its way.` : `${f.project} shipped ${f.name} ${when}.`,
+      `No work items are tagged to it yet.`,
+      `A quiet one, for now.`,
+      `Give work items this fix version in Jira.`,
+      `Cut writes them into the film.`,
+      `The team made this.`,
+      rough ? `${f.name}. Coming soon.` : `${f.name}. Out now.`,
+    ];
+    return { team: lines, customers: [...lines], board: [...lines] };
+  }
   const highlightTeam = h.length ? h.map((x, i) => (i === h.length - 1 && h.length > 1 ? `And ${lower(x)}.` : `${sentenceCase(x)}.`)).join(' ') : rough ? `Work in progress, item by item.` : f.done >= f.count ? `Every item, done and dusted.` : `Item by item, it came together.`;
 
   const team = [

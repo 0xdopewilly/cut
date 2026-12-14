@@ -101,3 +101,18 @@ test('numbers on screen are real and never repeated', () => {
     issues: [{ key: 'M-1', summary: 'Crash on save', type: 'Bug', done: true, assignee: ada }, { key: 'M-2', summary: 'Search', type: 'Story', done: true, assignee: kemi }] });
   assert.equal(writeScripts(g).team[4], 'One bug fixed, one story, and 13 days of work.');
 });
+
+test('a version with no work items says so, and says how to fill the film', () => {
+  for (const released of [true, false]) {
+    const f = buildFacts({ project: { id: '4', key: 'E', name: 'Empty' }, version: { id: '40', name: 'Probe 1', released, releaseDate: released ? '2026-12-14' : undefined }, issues: [] });
+    assert.equal(f.count, 0);
+    const s = writeScripts(f);
+    for (const a of ['team', 'customers', 'board']) {
+      assert.equal(s[a].length, 7);
+      s[a].forEach((l) => assert.ok(!/undefined|null|NaN|zero|done and dusted|every/i.test(l), `${a}: ${l}`));
+    }
+    assert.equal(s.team[1], 'No work items are tagged to it yet.');
+    assert.match(s.team[3], /fix version/);
+    assert.ok(cleanLines(s.team));
+  }
+});
